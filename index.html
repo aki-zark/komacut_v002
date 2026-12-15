@@ -24,7 +24,13 @@ input[type=number]{width:72px}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 #player{background:#000;position:relative}
 #stage{height:54vh;display:flex;align-items:center;justify-content:center;background:#000}
+#stage{position:relative;overflow:hidden}
+#cur{position:absolute;inset:0}
 #stage video,#stage img{width:100%;height:100%;object-fit:contain}
+.pk{position:absolute;inset:0;background:#000 center/contain no-repeat;visibility:hidden}
+#zn{position:absolute;top:0;height:100%;width:33.3333%;background:rgba(255,255,255,.3);opacity:0;pointer-events:none;z-index:3}
+@keyframes zf{0%{opacity:0}35%{opacity:1}100%{opacity:0}}
+#stage{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #empty{position:absolute;color:var(--mu);text-align:center;pointer-events:none}
 #ctrl{padding:8px 10px;background:var(--bg)}
 .row{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;margin:6px 0}
@@ -46,7 +52,7 @@ input[type=number]{width:72px}
 #player[data-v="set"] #secList{display:none}
 #player:fullscreen{display:flex;flex-direction:column}
 #player:fullscreen #stage{height:100%}
-#player:fullscreen #ctrl{position:absolute;left:0;right:0;bottom:0;background:#000c;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+#player:fullscreen #ctrl{position:absolute;left:0;right:0;top:auto;bottom:0;transform:none;background:#000c;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
 .hide{display:none!important}
 section{scroll-margin-top:calc(env(safe-area-inset-top) + 8px);margin:14px 10px;background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:10px 12px}
 h2{font-size:15px;margin:0}
@@ -65,8 +71,9 @@ hr{border:0;border-top:1px solid var(--ln);margin:16px 0 12px}
 .th{width:48px;height:72px;object-fit:contain;background:#000;border-radius:6px;flex:none;cursor:pointer}
 .uis{display:flex;flex-direction:column;gap:8px}
 .uis button{text-align:left;padding:10px 12px}
-body[data-ui="hosocut"] #ctrl{display:none!important}
-body[data-ui="hosocut"] #stage{height:min(100vh,calc(54vh + 200px))}
+body[data-ui="komacut"]:not(.kc) #ctrl{visibility:hidden;position:absolute;left:0;right:0;top:0}
+body[data-ui="komacut"].kc #ctrl{display:block!important;position:absolute;left:0;right:0;top:calc(54vh + var(--ch,200px));bottom:auto;transform:translateY(-100%);background:#000c}
+body[data-ui="komacut"] #stage{height:calc(54vh + var(--ch,200px))}
 label{display:flex;align-items:center;gap:8px;justify-content:space-between;margin:6px 0}
 #pl{list-style:none;margin:8px 0 0;padding:0}
 #pl li{padding:10px;border-bottom:1px solid var(--ln);cursor:pointer;display:flex;gap:8px;overflow-wrap:anywhere}
@@ -85,7 +92,7 @@ label{display:flex;align-items:center;gap:8px;justify-content:space-between;marg
 </head>
 <body>
 <div id="player">
-  <div id="stage"><video id="v" playsinline></video><img id="im" alt="" hidden><div id="empty">下の「ファイルを開く」から<br>MP4 / 画像を選んでください</div></div>
+  <div id="stage"><div id="cur"><video id="v" playsinline></video><img id="im" alt="" hidden></div><div class="pk" id="pkP"></div><div class="pk" id="pkN"></div><div id="zn"></div><div id="empty">下の「ファイルを開く」から<br>MP4 / 画像を選んでください</div></div>
   <div id="toast"><span id="tmsg"></span><div id="bar"><i id="bari"></i></div><button id="tbtn" hidden></button></div>
   <div id="ctrl">
     <input type="range" id="seek" min="0" max="1000" value="0" aria-label="シークバー">
@@ -135,16 +142,19 @@ label{display:flex;align-items:center;gap:8px;justify-content:space-between;marg
 <section id="secSet">
   <div class="hd"><h2>プレーヤーの設定</h2><span class="hb"><button class="toP">プレーヤーに戻る</button><button data-go="list">プレイリスト</button><button id="fsS">全画面</button></span></div>
   <label>コマ送り再生の間隔（秒）※速度「コマ送り」で再生したとき<input type="number" id="sint" min="0.05" max="10" step="0.05" value="1"></label>
+  <label>静止画の表示時間（秒）※速度が「コマ送り」のときは、上の間隔になります<input type="number" id="simg" min="0.5" max="600" step="0.5" value="3"></label>
   <label>早送り・巻き戻し（<<  >>）：動画の長さが次の分以下なら<input type="number" id="sMin" min="0" max="600" step="1" value="1"></label>
   <label>その動画の長さを何分割した幅で動かすか<input type="number" id="sDiv" min="1" max="1000" step="1" value="12"></label>
   <label>上の条件に当てはまらない動画の早送り・巻き戻し（秒）<input type="number" id="sSec" min="1" max="3600" step="1" value="10"></label>
   <p class="note">編集の書き出しは実時間で行うため、書き出し中は画面を閉じないでください。</p>
   <button id="inst" hidden>アプリとしてインストール</button>
+  <div id="uiSet">
   <hr>
   <h2 class="sub">UI設定</h2>
   <div class="uis">
     <button data-u="dasai">スタイリッシュ過ぎて機能がわからんインターフェイスじゃない方の、ダサいインターフェイス</button>
-    <button data-u="hosocut">細Cut UI</button>
+    <button data-u="komacut">細Cut UI</button>
+  </div>
   </div>
 </section>
 </div>
@@ -152,23 +162,26 @@ label{display:flex;align-items:center;gap:8px;justify-content:space-between;marg
 <div id="sp"></div>
 
 <script>
+/* ★公開用スイッチ：false にすると「UI設定」と「細Cut UI」が隠れて、ダサいUIだけで動く（変更はこの1行だけ） */
+const KOMACUT_UI_ENABLED=true;
 const $=id=>document.getElementById(id), v=$('v'), im=$('im');
-let items=[], curItem=null, ui=false, fa=null, imgT=null, busy=false, drag=false;
+let items=[], curItem=null, ui=false, fa=null, ipos=0, iplay=false, itick=null, busy=false, drag=false;
 const fmt=s=>{s=Math.max(0,s||0);return Math.floor(s/60)+':'+(s%60).toFixed(2).padStart(5,'0')};
 const isFS=()=>!!document.fullscreenElement;
 const autoOn=()=>$('auto').value==='on',loopOn=()=>$('loop').value==='on';
 const list=()=>items.filter(i=>$('mode').value==='both'||i.type===$('mode').value);
 
 /* 設定の保存 */
-const KEYS=['sint','mode','auto','loop','sMin','sDiv','sSec','tg'];
-let curUI='hosocut',plView='list',selMode=false,delAsk=false;const sel=new Set();
+const KEYS=['sint','simg','mode','auto','loop','sMin','sDiv','sSec','tg'];
+let curUI='komacut',plView='list',selMode=false,delAsk=false;const sel=new Set();
 function saveSet(){try{localStorage.setItem('vp',JSON.stringify({...Object.fromEntries(KEYS.map(k=>[k,$(k).value])),ui:curUI,pv:plView}))}catch(e){}}
-try{const s=JSON.parse(localStorage.getItem('vp')||'{}');KEYS.forEach(k=>s[k]!=null&&($(k).value=s[k]));if(s.ui)curUI=s.ui;if(s.pv)plView=s.pv}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('vp')||'{}');KEYS.forEach(k=>s[k]!=null&&($(k).value=s[k]));if(s.ui)curUI=s.ui==='hosocut'?'komacut':s.ui;  /* 以前の名前で保存された設定も引き継ぐ */if(s.pv)plView=s.pv}catch(e){}
+if(!KOMACUT_UI_ENABLED){curUI='dasai';$('uiSet').hidden=true}
 KEYS.forEach(k=>$(k).addEventListener('change',()=>{saveSet();render()}));
 const applyTg=()=>$('pl').style.setProperty('--tg',Math.max(0,+$('tg').value||0)+'px');
 $('tg').addEventListener('input',applyTg);applyTg();
 /* UIの切り替え：body の data-ui で見た目を切り替える（細Cut UI＝プレーヤーは動画だけ） */
-function setUI(u){curUI=u;document.body.dataset.ui=u;document.querySelectorAll('.uis button').forEach(b=>b.classList.toggle('on',b.dataset.u===u));saveSet()}
+function setUI(u){curUI=u;document.body.dataset.ui=u;document.body.classList.remove('kc');applyUI();document.querySelectorAll('.uis button').forEach(b=>b.classList.toggle('on',b.dataset.u===u));saveSet()}
 document.querySelectorAll('.uis button').forEach(b=>b.onclick=()=>{setUI(b.dataset.u);render()});
 setUI(curUI);
 /* プレイリストの表示：リスト／タイル */
@@ -241,14 +254,26 @@ function addFiles(fl){
   }
   if(!curItem&&list().length)load(list()[0]);else render();
 }
-const isPlaying=()=>!curItem||(curItem.type==='video'?(!v.paused||!!fa):!!imgT);
+const isPlaying=()=>!curItem||(curItem.type==='video'?(!v.paused||!!fa):iplay);
+/* 静止画は「1コマだけの、N秒の動画」として扱う。経過位置 ipos（0〜N秒）を、速度に合わせて進める。
+   速度「コマ送り」のときは、設定の「コマ送り再生の間隔」の秒数で、1コマ分を表示する */
+const imgLen=()=>Math.max(0.1,+$('simg').value||3);
+const imgSpeed=()=>frameMode()?imgLen()/Math.max(0.05,+$('sint').value||1):(+$('rate').value||1);
+function imgStop(){iplay=false;clearInterval(itick);itick=null;upd()}
+function imgPlay(){
+  if(iplay)return;iplay=true;let last=performance.now();
+  itick=setInterval(()=>{
+    const n=performance.now();ipos+=(n-last)/1000*imgSpeed();last=n;
+    if(ipos>=imgLen()){ipos=imgLen();imgStop();onEnd()}
+  },50);upd();
+}
 let editOpen=false,preEdit=false,userT=false;
 function load(it,play=true){
   editOpen=false;
-  clearTimeout(imgT);stopFA();curItem=it;$('empty').hidden=true;
+  imgStop();stopFA();curItem=it;$('empty').hidden=true;
   if(it.type==='video'){im.hidden=true;v.hidden=false;v.src=it.url;applyRate();if(play){if(frameMode())v.addEventListener('loadedmetadata',()=>{if(curItem===it)startFA()},{once:true});else v.play().catch(()=>{})}
     if(it.ft===undefined){it.ft=null;if(it.file)parseMP4(it.file).then(r=>{it.ft=r;if(!r)probe(it)}).catch(()=>probe(it))}else if(!it.ft&&it.file)probe(it)}
-  else{v.pause();v.removeAttribute('src');v.hidden=true;im.hidden=false;im.src=it.url;imgT=play&&autoOn()?setTimeout(onEnd,3000):null}
+  else{v.pause();v.removeAttribute('src');v.hidden=true;im.hidden=false;im.src=it.url;ipos=0;if(play)imgPlay()}
   render();upd();
 }
 function go(d){const l=list(),i=l.indexOf(curItem),t=l[i+d];if(t)load(t)}
@@ -266,7 +291,7 @@ function render(){
     li.innerHTML='<small>'+(it.type==='video'?'動画':'画像')+'</small><span class="nm"></span><button>▲</button><button>▼</button><button>✕</button>';
     const [nm,up,dn,rm]=[...li.children].slice(1);nm.textContent=it.name;
     nm.onclick=go;
-    if(curUI==='hosocut'){const th=document.createElement(it.th?'img':'div');th.className='th';if(it.th){th.src=it.th;th.alt=''}watch(th,it);th.onclick=go;li.prepend(th)}up.onclick=()=>move(it,-1);dn.onclick=()=>move(it,1);rm.onclick=()=>removeItem(it);
+    {const th=document.createElement(it.th?'img':'div');th.className='th';if(it.th){th.src=it.th;th.alt=''}watch(th,it);th.onclick=go;li.prepend(th)}up.onclick=()=>move(it,-1);dn.onclick=()=>move(it,1);rm.onclick=()=>removeItem(it);
     $('pl').appendChild(li)});
   upd();renderBar();
 }
@@ -310,7 +335,7 @@ function removeItem(it){
   if(it!==curItem){URL.revokeObjectURL(it.url);render();return}
   const t=l[i+1]||l[i-1];
   if(t)load(t,wp);
-  else{clearTimeout(imgT);stopFA();curItem=null;v.pause();v.removeAttribute('src');v.load();im.hidden=true;im.removeAttribute('src');
+  else{imgStop();stopFA();curItem=null;v.pause();v.removeAttribute('src');v.load();im.hidden=true;im.removeAttribute('src');
     $('empty').hidden=false;$('tm').textContent='0:00.00 / 0:00.00';$('info').textContent='';$('seek').value=0;render()}
   URL.revokeObjectURL(it.url);
 }
@@ -319,13 +344,17 @@ function removeItem(it){
 function toggle(){
   if(!curItem||busy)return;
   if(curItem.type==='video'){if(frameMode())fa?stopFA():startFA();else v.paused?v.play():v.pause()}
-  else if(imgT){clearTimeout(imgT);imgT=null}else if(autoOn())imgT=setTimeout(onEnd,3000);
+  else if(iplay)imgStop();
+  else{if(ipos>=imgLen())ipos=0;imgPlay()}
 }
 $('pp').onclick=toggle;
 $('pf').onclick=()=>go(-1);$('nf').onclick=()=>go(1);
-function seekBy(s){if(!v.duration||busy)return;v.currentTime=Math.min(Math.max(v.currentTime+s,0),v.duration)}
+function seekBy(s){
+  if(busy)return;
+  if(curItem&&curItem.type==='image'){const L=imgLen();ipos=Math.min(Math.max(ipos+s,0),L);if(iplay&&ipos>=L){imgStop();onEnd()}return}
+  if(!v.duration)return;v.currentTime=Math.min(Math.max(v.currentTime+s,0),v.duration)}
 /* 「<<」「>>」：コマ送り中は1コマ、短い動画は長さを分割した幅、それ以外は設定の秒数 */
-function skipLen(){const D=v.duration,n=Math.floor(+$('sDiv').value);return(n>=1&&D<=(+$('sMin').value)*60)?D/n:(+$('sSec').value||10)}
+function skipLen(){const D=curItem&&curItem.type==='image'?imgLen():v.duration,n=Math.floor(+$('sDiv').value);return(n>=1&&D<=(+$('sMin').value)*60)?D/n:(+$('sSec').value||10)}
 const fstep=d=>{const was=!!fa;step(d);if(was){clearInterval(fa);fa=null;startFA()}};
 $('b10m').onclick=()=>frameMode()?fstep(-1):seekBy(-skipLen());
 $('b10p').onclick=()=>frameMode()?fstep(1):seekBy(skipLen());
@@ -340,7 +369,7 @@ function onEnd(){
 ['play','pause','loadedmetadata'].forEach(e=>v.addEventListener(e,upd));
 function upd(){
   const isV=curItem&&curItem.type==='video';
-  const pl=isV?(v.paused&&!fa):!(curItem&&imgT);$('pp').textContent=pl?'▶\uFE0E':'❚❚';$('pp').setAttribute('aria-label',pl?'再生':'一時停止');
+  const pl=isV?(v.paused&&!fa):!(curItem&&iplay);$('pp').textContent=pl?'▶\uFE0E':'❚❚';$('pp').setAttribute('aria-label',pl?'再生':'一時停止');
   $('edit').classList.toggle('hide',!(isV&&editOpen&&!busy&&v.duration));
   $('edB').classList.toggle('on',editOpen);
   const l=list(),nx=curItem?l[l.indexOf(curItem)+1]:null;$('jn').disabled=!(nx&&nx.type==='video');
@@ -349,8 +378,12 @@ function upd(){
 /* シーク */
 $('seek').onpointerdown=()=>drag=true;
 $('seek').onpointerup=()=>drag=false;
-$('seek').oninput=e=>{if(v.duration&&!busy)v.currentTime=e.target.value/1000*v.duration};
+$('seek').oninput=e=>{if(busy)return;if(curItem&&curItem.type==='image')ipos=e.target.value/1000*imgLen();else if(v.duration)v.currentTime=e.target.value/1000*v.duration};
 setInterval(()=>{
+  if(curItem&&curItem.type==='image'){
+    $('tm').textContent=fmt(ipos)+' / '+fmt(imgLen());$('info').textContent='静止画 '+im.naturalWidth+'×'+im.naturalHeight;
+    if(!drag)$('seek').value=ipos/imgLen()*1000;return;
+  }
   if(!v.duration||!curItem||curItem.type!=='video'){return}
   $('tm').textContent=fmt(v.currentTime)+' / '+fmt(v.duration);
   const q=fr();$('info').textContent='コマ '+(q.i+1)+' / '+q.n+'（'+q.fps+'fps'+(q.est?'・推定':'')+'）';
@@ -433,7 +466,7 @@ $('cap').onclick=()=>{
 };
 
 /* 全画面とコントローラー表示 */
-function applyUI(){$('ctrl').classList.toggle('hide',isFS()&&!ui)}
+function applyUI(){$('ctrl').classList.toggle('hide',document.body.dataset.ui!=='komacut'&&isFS()&&!ui)}
 let pendV='';
 function toggleFS(view){
   if(isFS()){document.exitFullscreen();return}
@@ -443,7 +476,7 @@ $('fs').onclick=()=>toggleFS('');
 $('fsL').onclick=()=>toggleFS('list');
 $('fsS').onclick=()=>toggleFS('set');
 document.addEventListener('fullscreenchange',()=>{
-  const P=$('player'),prev=P.dataset.v||'';ui=false;
+  const P=$('player'),prev=P.dataset.v||'';ui=false;document.body.classList.remove('kc');
   if(isFS()){P.dataset.v=pendV;pendV=''}
   else{P.dataset.v='';$({list:'secList',set:'secSet'}[prev]||'player').scrollIntoView({block:'start'})}
   applyUI();
@@ -456,7 +489,88 @@ function showView(w){
 $('gear').onclick=()=>showView('set');$('plb').onclick=()=>showView('list');
 document.querySelectorAll('.toP').forEach(b=>b.onclick=()=>showView('player'));
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>showView(b.dataset.go));
-$('stage').onclick=()=>{if(isFS()){ui=!ui;applyUI()}};
+let swiped=false;
+$('stage').onclick=()=>{if(isFS()&&!swiped){ui=!ui;applyUI()}};
+
+/* 細Cut UI：動画の画面のタップとスワイプ
+   タップ：画面を縦に3分割（左＝巻き戻し／中央＝再生・一時停止／右＝早送り）。タップした3分の1が一瞬光る。
+   スワイプ：左＝次のファイル、右＝前のファイル。指に合わせてスライドして、半分以上動かしたら切り替わる */
+(()=>{
+  const st=$('stage'),cur=$('cur'),zn=$('zn'),pk={P:$('pkP'),N:$('pkN')};
+  let g=null,anim=false,tm=null;
+  const on=()=>document.body.dataset.ui==='komacut';
+  const nb=()=>{const l=list(),i=l.indexOf(curItem);return{P:l[i-1],N:l[i+1]}};
+  function flash(l,t,h){zn.style.left=l+'%';zn.style.top=t+'%';zn.style.height=h+'%';zn.style.animation='none';void zn.offsetWidth;zn.style.animation='zf .5s ease-out'}
+  /* タップ（細Cut UIだけ）。機能が働いたときだけ光る。画像のときは、コントローラーを出す以外は何も起きない。中央の上3分の1は、ダサいUIのコントローラーを出す。出ている間は、画面のタップで消す */
+  function tap(x,y,w,h){
+    if(!on())return;
+    const B=document.body.classList;
+    if(B.contains('kc')){B.remove('kc');return}
+    if(!curItem)return;
+    const z=x<w/3?0:x>w*2/3?2:1;
+    if(z===1&&y<h/3){flash(33.3333,0,33.3333);B.add('kc');return}  /* 中央の上3分の1：コントローラーを出す（画像のときも） */
+    if(busy||(curItem.type!=='video'&&z!==1))return;  /* 画像は、再生・一時停止（中央）だけ */
+    flash(z*33.3333,0,100);
+    if(z===1)toggle();
+    else if(frameMode())fstep(z?1:-1);
+    else seekBy(z?skipLen():-skipLen());
+  }
+  function peek(side,it){
+    const p=pk[side];p.replaceChildren();p.style.backgroundImage='';
+    if(!it)return;
+    if(it.th)p.style.backgroundImage='url('+it.th+')';
+    let el;
+    if(it.type==='image'){el=new Image();el.src=it.url}
+    else{el=document.createElement('video');el.muted=true;el.playsInline=true;el.preload='auto';el.src=it.url}
+    p.appendChild(el);
+  }
+  const place=(dx,w,tr)=>{
+    [cur,pk.P,pk.N].forEach(e=>e.style.transition=tr);
+    cur.style.transform='translateX('+dx+'px)';pk.P.style.transform='translateX('+(dx-w)+'px)';pk.N.style.transform='translateX('+(dx+w)+'px)';
+  };
+  const done=()=>{if(!anim)return;clearTimeout(tm);[pk.P,pk.N].forEach(p=>{p.style.visibility='hidden';p.replaceChildren()});place(0,st.clientWidth,'none');anim=false};
+  function commit(t,w,dir){
+    anim=true;const wp=isPlaying();
+    place(dir*w,w,'transform .2s ease-out');
+    setTimeout(()=>{
+      load(t,wp);cur.style.transition='none';cur.style.transform='translateX(0)';  /* 切り替わった動画は、重なっているプレビューの下で準備する */
+      if(t.type==='video')v.addEventListener('loadeddata',done,{once:true});else im.addEventListener('load',done,{once:true});
+      tm=setTimeout(done,1200);
+    },220);
+  }
+  st.addEventListener('pointerdown',e=>{
+    if(anim||g||!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0))return;
+    g={id:e.pointerId,x:e.clientX,y:e.clientY,t:Date.now(),drag:false,dx:0,w:st.clientWidth,nb:null};
+  });
+  st.addEventListener('pointermove',e=>{
+    if(!g||e.pointerId!==g.id)return;
+    const dx=e.clientX-g.x,dy=e.clientY-g.y;
+    if(!g.drag){
+      if(Math.abs(dx)<12||Math.abs(dx)<Math.abs(dy)*1.2)return;
+      if(!curItem||busy){g=null;return}
+      g.drag=true;g.nb=nb();g.w=st.clientWidth;st.setPointerCapture(g.id);
+      peek('P',g.nb.P);peek('N',g.nb.N);pk.P.style.visibility=pk.N.style.visibility='visible';
+    }
+    let d=Math.max(-g.w,Math.min(g.w,dx));
+    if((d<0&&!g.nb.N)||(d>0&&!g.nb.P))d*=0.25;  /* 次（前）のファイルがないときは、重く動いて戻る */
+    g.dx=d;place(d,g.w,'none');
+  });
+  const end=(e,cancel)=>{
+    if(!g||e.pointerId!==g.id)return;
+    const s=g;g=null;
+    if(!s.drag){
+      if(!cancel&&Math.abs(e.clientX-s.x)<10&&Math.abs(e.clientY-s.y)<10&&Date.now()-s.t<600){const r=st.getBoundingClientRect();tap(e.clientX-r.left,e.clientY-r.top,r.width,r.height)}
+      return;
+    }
+    swiped=true;setTimeout(()=>swiped=false,50);  /* スワイプのあとの、押した扱い（click）を無視する */
+    const t=s.nb[s.dx<0?'N':'P'];
+    if(!cancel&&t&&Math.abs(s.dx)>s.w/2)commit(t,s.w,s.dx<0?-1:1);
+    else{anim=true;place(0,s.w,'transform .2s ease-out');setTimeout(done,220)}
+  };
+  st.addEventListener('pointerup',e=>end(e,false));
+  st.addEventListener('pointercancel',e=>end(e,true));
+  st.addEventListener('dragstart',e=>e.preventDefault());
+})();
 
 /* 編集ツールの表示：開くと一時停止し、閉じると開く前の再生・一時停止の状態に戻す */
 function openEdit(){
@@ -553,6 +667,10 @@ upd();
 /* 末尾に余白を足して、設定を画面の先頭まで持ってこられるようにする（オーバースクロール） */
 function fitSpacer(){$('sp').style.height=Math.max(0,innerHeight-$('secSet').offsetHeight-70)+'px'}
 fitSpacer();addEventListener('resize',fitSpacer);
+/* プレーヤー領域の高さをそろえる：コントローラーの高さを測って、細Cut UIの動画の高さに足す（通常表示のとき、どちらのUIも同じ領域になる） */
+const setCH=()=>{const h=$('ctrl').offsetHeight;if(h>0)document.documentElement.style.setProperty('--ch',h+'px')};
+if('ResizeObserver' in window)new ResizeObserver(setCH).observe($('ctrl'));
+addEventListener('resize',setCH);setCH();
 /* アプリとしてインストール（対応ブラウザで、公開したページを開いたときだけボタンが出る） */
 let ip=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e;$('inst').hidden=false});
