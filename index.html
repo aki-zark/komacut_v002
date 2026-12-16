@@ -9,9 +9,9 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root{--vbg:#ffffff; /* ★動画の背景色（元の黒に戻すときは #000000 に変えるだけ） */
+:root{--vbg:#ffffff; /* ★動画の背景色（ライトテーマ用。ダークテーマ用は下の --vbg） */
   color-scheme:light;--bg:#ffffff;--pn:#ffffff;--ln:#c9cfd6;--fg:#1b1f24;--mu:#5a636e;--ac:#14a368;--wa:#d6362b}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#16181b;--pn:#22262b;--ln:#343a41;--fg:#e8eaed;--mu:#8d96a0;--ac:#3ddc97;--wa:#ff6b5e}
+:root[data-theme="dark"]{--vbg:#000000;color-scheme:dark;--bg:#16181b;--pn:#22262b;--ln:#343a41;--fg:#e8eaed;--mu:#8d96a0;--ac:#3ddc97;--wa:#ff6b5e}
 /* 動画に重なる部分（通知、編集パネル、全画面・細Cut UIのコントローラー）は、テーマに関係なく暗い配色 */
 #toast,#edit,#player:fullscreen #ctrl,body[data-ui="komacut"].kc #ctrl{--bg:#16181b;--pn:#22262b;--ln:#343a41;--fg:#e8eaed;--mu:#8d96a0;--ac:#3ddc97;--wa:#ff6b5e;color:#e8eaed;color-scheme:dark}
 .ths{display:flex;gap:8px}
@@ -518,7 +518,7 @@ $('stage').onclick=()=>{if(isFS()&&!swiped){ui=!ui;applyUI()}};
   function flash(x,y,w,h){const z=zn.style;z.left=x+'px';z.top=y+'px';z.width=w+'px';z.height=h+'px';z.animation='none';void zn.offsetWidth;z.animation='zf .5s ease-out'}
   /* 動画・画像が実際に表示されている範囲（背景の余白を除く） */
   function content(){
-    if(!curItem)return null;
+    if(!curItem)return{x:0,y:0,w:st.clientWidth,h:st.clientHeight};  /* ファイルがないときは、背景全体を9分割で考える */
     const W=st.clientWidth,H=st.clientHeight,vw=curItem.type==='video'?v.videoWidth:im.naturalWidth,vh=curItem.type==='video'?v.videoHeight:im.naturalHeight;
     if(!vw||!vh)return null;
     const k=Math.min(W/vw,H/vh),w=vw*k,h=vh*k;return{x:(W-w)/2,y:(H-h)/2,w,h};
@@ -533,7 +533,7 @@ $('stage').onclick=()=>{if(isFS()&&!swiped){ui=!ui;applyUI()}};
     if(rx<0||ry<0||rx>c.w||ry>c.h)return;  /* 背景のタップ：何も起きない */
     const z=rx<c.w/3?0:rx>c.w*2/3?2:1,cw=c.w/3,ch=c.h/3;
     if(z===1&&ry<ch){flash(c.x+cw,c.y,cw,ch);B.add('kc');return}  /* 中央の上3分の1：コントローラーを出す（画像のときも） */
-    if(busy||(curItem.type!=='video'&&z!==1))return;  /* 画像は、再生・一時停止（中央）だけ */
+    if(!curItem||busy||(curItem.type!=='video'&&z!==1))return;  /* 画像は、再生・一時停止（中央）だけ */
     if(z===1)flash(c.x+cw,c.y+ch,cw,ch*2);else flash(c.x+z*cw,c.y,cw,c.h);  /* 働いた場所だけ光らせる */
     if(z===1)toggle();
     else if(frameMode())fstep(z?1:-1);
@@ -705,4 +705,4 @@ try{history.scrollRestoration='manual'}catch(e){}
 setTimeout(()=>$('secList').scrollIntoView(),0);
 </script>
 </body>
-</html>
+  </html>
