@@ -27,6 +27,7 @@ button.main{background:var(--ac);color:#06241a;border-color:var(--ac);font-weigh
 select,input[type=number]{background:var(--pn);border:1px solid var(--ln);border-radius:8px;min-height:44px;padding:0 8px}
 input[type=number]{width:72px}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+/* ---- プレーヤー（動画の部分・コントローラー・編集ツール） ---- */
 #player{background:var(--vbg);position:relative}
 #stage{height:54vh;display:flex;align-items:center;justify-content:center;background:var(--vbg)}
 #stage{position:relative;overflow:hidden}
@@ -59,6 +60,7 @@ input[type=number]{width:72px}
 #player:fullscreen #stage{height:100%}
 #player:fullscreen #ctrl{position:absolute;left:0;right:0;top:auto;bottom:0;transform:none;background:#000c;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
 .hide{display:none!important}
+/* ---- プレイリスト・設定の枠 ---- */
 section{scroll-margin-top:calc(env(safe-area-inset-top) + 8px);margin:14px 10px;background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:10px 12px}
 h2{font-size:15px;margin:0}
 .hd{position:sticky;top:env(safe-area-inset-top);z-index:3;background:var(--pn);padding:6px 0;display:flex;flex-wrap:wrap-reverse;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
@@ -73,9 +75,11 @@ hr{border:0;border-top:1px solid var(--ln);margin:16px 0 12px}
 #selBar span{flex:1 0 100%;color:var(--mu);font-size:13px}
 #pl.tiles li.sel::before{content:"✓";position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;background:var(--ac);color:#06241a;font-weight:700;display:flex;align-items:center;justify-content:center;z-index:2}
 #pl.tiles li.sel .th{opacity:.55}
+/* ---- サムネイル・タイル ---- */
 .th{width:48px;height:72px;object-fit:contain;background:#000;border-radius:6px;flex:none;cursor:pointer}
 .uis{display:flex;flex-direction:column;gap:8px}
 .uis button{text-align:left;padding:10px 12px}
+/* ---- 細Cut UI（data-ui="komacut"）：コントローラーを隠す／出す ---- */
 body[data-ui="komacut"]:not(.kc) #ctrl{visibility:hidden;position:absolute;left:0;right:0;top:0}
 body[data-ui="komacut"].kc #ctrl{display:block!important;position:absolute;left:0;right:0;top:calc(54vh + var(--ch,200px));bottom:auto;transform:translateY(-100%);background:#000c}
 body[data-ui="komacut"] #stage{height:calc(54vh + var(--ch,200px))}
@@ -96,6 +100,7 @@ label{display:flex;align-items:center;gap:8px;justify-content:space-between;marg
 </style>
 </head>
 <body>
+<!-- ===== プレーヤー（動画・コントローラー・編集ツール・通知） ===== -->
 <div id="player">
   <div id="stage"><div id="cur"><video id="v" playsinline></video><img id="im" alt="" hidden></div><div class="pk" id="pkP"></div><div class="pk" id="pkN"></div><div id="zn"></div><div id="empty">下の「ファイルを開く」から<br>MP4 / 画像を選んでください</div></div>
   <div id="toast"><span id="tmsg"></span><div id="bar"><i id="bari"></i></div><button id="tbtn" hidden></button></div>
@@ -125,7 +130,9 @@ label{display:flex;align-items:center;gap:8px;justify-content:space-between;marg
       <button id="edX">閉じる</button>
     </div>
   </div>
+<!-- プレイリストと設定（全画面のときは、1つずつ重ねて表示する） -->
 <div id="panel">
+<!-- ----- プレイリスト ----- -->
 <section id="secList">
   <div class="hd"><h2>プレイリスト</h2><span class="hb"><button class="toP">プレーヤーに戻る</button><button data-go="set">設定</button><button id="fsL">全画面</button></span></div>
   <label>プレイリストの表示<select id="mode"><option value="both">動画と静止画</option><option value="video">動画のみ</option><option value="image">静止画のみ</option></select></label>
@@ -144,6 +151,7 @@ label{display:flex;align-items:center;gap:8px;justify-content:space-between;marg
   <p class="note">「つなげる」は再生中のファイルとその次のファイルをつなげます。編集すると、元のファイルは外れて編集後のファイルが同じ位置に入ります。連続再生とループ再生は、プレーヤーのボタンで切り替えられます。</p>
 </section>
 
+<!-- ----- 設定 ----- -->
 <section id="secSet">
   <div class="hd"><h2>プレーヤーの設定</h2><span class="hb"><button class="toP">プレーヤーに戻る</button><button data-go="list">プレイリスト</button><button id="fsS">全画面</button></span></div>
   <label>コマ送り再生の間隔（秒）※速度「コマ送り」で再生したとき<input type="number" id="sint" min="0.05" max="10" step="0.05" value="1"></label>
@@ -167,25 +175,78 @@ label{display:flex;align-items:center;gap:8px;justify-content:space-between;marg
 </section>
 </div>
 </div>
+<!-- 設定を画面の先頭まで持ってこられるようにする余白（高さは起動時の処理で計算） -->
 <div id="sp"></div>
 
 <script>
+/* ==========================================================================
+   1. 基本部品（公開用スイッチ、よく使う小さな道具）
+   ========================================================================== */
+
 /* ★公開用スイッチ：false にすると「UI設定」と「細Cut UI」が隠れて、ダサいUIだけで動く（変更はこの1行だけ） */
 const KOMACUT_UI_ENABLED=true;
+// $('id') で HTML の部品を取り出す。v = 動画の部品、im = 静止画の部品
 const $=id=>document.getElementById(id), v=$('v'), im=$('im');
-let items=[], curItem=null, ui=false, fa=null, ipos=0, iplay=false, itick=null, busy=false, drag=false;
+// 秒を「0:01.20」の形の文字にする
 const fmt=s=>{s=Math.max(0,s||0);return Math.floor(s/60)+':'+(s%60).toFixed(2).padStart(5,'0')};
+// 今、全画面かどうか
 const isFS=()=>!!document.fullscreenElement;
+// 連続再生・ループ再生が ON か（プレーヤーの選択）
 const autoOn=()=>$('auto').value==='on',loopOn=()=>$('loop').value==='on';
+// プレイリストのうち、今の「表示」設定（動画のみ等）で見えているファイル
 const list=()=>items.filter(i=>$('mode').value==='both'||i.type===$('mode').value);
+
+/* ==========================================================================
+   2. 状態（このアプリが覚えていること。変数はここにまとめる）
+   ========================================================================== */
+// --- プレイリストと、プレーヤーに出しているファイル
+let items=[];            // プレイリストのファイル一覧。1つ = {name, url, type:'video'|'image', th(サムネ), ft(コマの時刻表), ...}
+let curItem=null;        // 今、プレーヤーに出しているファイル（なければ null）
+// --- 再生
+let fa=null;             // 速度「コマ送り」の自動コマ送りのタイマー（動いていなければ null）
+let ipos=0, iplay=false, itick=null;  // 静止画：経過位置（秒）／再生中か／タイマー
+let busy=false;          // 編集の書き出し中か（中は、ほとんどの操作を受け付けない）
+let drag=false;          // シークバーを指で動かしている最中か
+let endGuard=0;          // 自動コマ送りが終わった時刻（直後の「動画が終わった」通知を無視するため）
+// --- 画面
+let ui=false;            // ダサいUIの全画面で、コントローラーを出しているか
+let pendV='';            // 全画面に入るとき、最初に出す面（''=プレーヤー / 'list' / 'set'）
+let swiped=false;        // スワイプの直後か（直後の「押した」扱いを無視するため）
+let tt=null;             // 通知を消すタイマー
+// --- 設定（localStorage に保存されるもの）
+let curUI='komacut';     // 使っているUI（'komacut'=細Cut UI / 'dasai'=ダサいUI）
+let theme='light';       // テーマ（'light' / 'dark'）
+let plView='list';       // プレイリストの表示（'list' / 'tile'）
+// --- タイル表示の「選択モード」
+let selMode=false;       // 選択モードか
+let delAsk=false;        // 「リストから外しますか？」の確認を出しているか
+const sel=new Set();     // 選ばれているファイル
+// --- 編集ツール
+let editOpen=false;      // 編集ツールを開いているか
+let preEdit=false;       // 開く前は再生中だったか
+let userT=false;         // 開いている間に、何か操作したか（したら、閉じても元の状態に戻さない）
+// --- サムネイル
+const thQ=[];            // サムネイルを作る順番待ち
+let thRun=false;         // 作っている最中か
+// --- 書き出し（録画）と、アプリのインストール
+let rv,ac,dest;          // 録画用の動画・音声の部品
+let ip=null;             // 「アプリとしてインストール」の呼び出し口
+
+/* ==========================================================================
+   3. 設定の保存と復元・UIの切り替え・テーマ
+   ========================================================================== */
 
 /* 設定の保存 */
 const KEYS=['sint','simg','mode','auto','loop','sMin','sDiv','sSec','tg'];
-let curUI='komacut',theme='light',plView='list',selMode=false,delAsk=false;const sel=new Set();
+// 設定をブラウザに保存する（次に開いたときも残る）
 function saveSet(){try{localStorage.setItem('vp',JSON.stringify({...Object.fromEntries(KEYS.map(k=>[k,$(k).value])),ui:curUI,pv:plView,theme}))}catch(e){}}
+// 前回の設定を復元する
 try{const s=JSON.parse(localStorage.getItem('vp')||'{}');KEYS.forEach(k=>s[k]!=null&&($(k).value=s[k]));if(s.ui)curUI=s.ui==='hosocut'?'komacut':s.ui;  /* 以前の名前で保存された設定も引き継ぐ */if(s.pv)plView=s.pv;if(s.theme)theme=s.theme}catch(e){}
+// 公開用スイッチが false のとき：ダサいUIに固定して、UI設定を隠す
 if(!KOMACUT_UI_ENABLED){curUI='dasai';$('uiSet').hidden=true}
+// 設定の入力欄が変わったら、保存してプレイリストを作り直す
 KEYS.forEach(k=>$(k).addEventListener('change',()=>{saveSet();render()}));
+// タイル表示の隙間（px）を反映する
 const applyTg=()=>$('pl').style.setProperty('--tg',Math.max(0,+$('tg').value||0)+'px');
 $('tg').addEventListener('input',applyTg);applyTg();
 /* UIの切り替え：body の data-ui で見た目を切り替える（細Cut UI＝プレーヤーは動画だけ） */
@@ -196,12 +257,30 @@ setUI(curUI);
 function setTheme(t){theme=t;document.documentElement.dataset.theme=t;document.querySelectorAll('.ths button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='dark'?'#16181b':'#ffffff';saveSet()}
 document.querySelectorAll('.ths button').forEach(b=>b.onclick=()=>setTheme(b.dataset.t));
 setTheme(theme);
+
+/* ==========================================================================
+   4. 通知（トースト）と、ファイルの保存
+   ========================================================================== */
+
+/* トースト */
+// 画面の上に出す通知。btn を渡すとボタン付き。ms=0 なら出しっぱなし
+function toast(msg,btn,fn,ms=4000){clearTimeout(tt);$('tmsg').textContent=msg;$('bar').style.display='none';
+  const b=$('tbtn');b.hidden=!btn;if(btn){b.textContent=btn;b.onclick=fn}
+  $('toast').classList.add('show');if(ms)tt=setTimeout(()=>$('toast').classList.remove('show'),ms)}
+// ファイルとして端末に保存する（ダウンロード）
+function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove()}
+
+/* ==========================================================================
+   5. プレイリスト（ファイルを開く・一覧・サムネイル・並べ替え・外す・タイル選択）
+   ========================================================================== */
+
 /* プレイリストの表示：リスト／タイル */
 const markPV=()=>{document.querySelectorAll('.pv button[data-pv]').forEach(b=>b.classList.toggle('on',b.dataset.pv===plView));$('selB').hidden=plView!=='tile'};
 document.querySelectorAll('.pv button[data-pv]').forEach(b=>b.onclick=()=>{plView=b.dataset.pv;if(plView!=='tile'){selMode=false;sel.clear();delAsk=false;$('selB').classList.remove('on')}markPV();saveSet();render()});
 /* タイルの選択モード：選んで、並べ替え・リストから外す */
 function setSel(on){selMode=on;sel.clear();delAsk=false;$('selB').classList.toggle('on',on);render()}
 $('selB').onclick=()=>setSel(!selMode);
+// 選択モードの操作バー（先頭へ・前へ・後ろへ・末尾へ・リストから外す・解除）を作り直す
 function renderBar(){
   const b=$('selBar'),on=selMode&&plView==='tile';b.hidden=!on;if(!on)return;
   b.innerHTML='';const n=sel.size;
@@ -211,6 +290,7 @@ function renderBar(){
   else{add('先頭へ',()=>mv('front'),'',!n);add('前へ',()=>mv('prev'),'',!n);add('後ろへ',()=>mv('next'),'',!n);add('末尾へ',()=>mv('back'),'',!n);
     add('リストから外す',()=>{delAsk=true;renderBar()},'warn',!n);add('選択を解除',()=>setSel(false))}
 }
+// 選んだファイルを動かす。k = front(先頭へ) / prev(前へ) / next(後ろへ) / back(末尾へ)
 function mv(k){
   if(busy)return toast('書き出し中は操作できません');
   const l=list(),S=x=>sel.has(x);let n=l.slice();
@@ -220,45 +300,30 @@ function mv(k){
   else{for(let i=n.length-2;i>=0;i--)if(S(n[i])&&!S(n[i+1]))[n[i],n[i+1]]=[n[i+1],n[i]]}
   const pos=l.map(x=>items.indexOf(x)).sort((a,b)=>a-b);pos.forEach((p,i)=>items[p]=n[i]);render();
 }
+// 選んだファイルをリストから外す（端末のファイルは消えない）
 function doDelete(){
   if(busy)return toast('書き出し中は操作できません');
   const vis=list(),arr=[...sel].filter(x=>vis.includes(x)).sort((a,b)=>(a===curItem)-(b===curItem));  /* 再生中のファイルは最後に消す */
   arr.forEach(removeItem);sel.clear();delAsk=false;render();
 }
+// 起動時の表示を反映する
 markPV();
-
-/* 再生速度 */
-$('rate').add(new Option('コマ送り','frame'));
-[0.25,0.5,0.75,1,1.25,1.5,1.75,2].forEach(r=>$('rate').add(new Option(r+'倍',r,r===1,r===1)));
-const frameMode=()=>$('rate').value==='frame';
-const applyRate=()=>{v.defaultPlaybackRate=v.playbackRate=frameMode()?1:+$('rate').value};
-$('rate').onchange=()=>{
-  const wp=curItem&&curItem.type==='video'&&(!v.paused||!!fa);
-  stopFA();applyRate();
-  if(wp)frameMode()?startFA():v.play().catch(()=>{});
-  upd();
-};
-
-/* トースト */
-let tt=null;
-function toast(msg,btn,fn,ms=4000){clearTimeout(tt);$('tmsg').textContent=msg;$('bar').style.display='none';
-  const b=$('tbtn');b.hidden=!btn;if(btn){b.textContent=btn;b.onclick=fn}
-  $('toast').classList.add('show');if(ms)tt=setTimeout(()=>$('toast').classList.remove('show'),ms)}
-function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove()}
-
 /* ファイル */
 $('open').onclick=()=>$('fi').click();
 $('fi').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 $('openA').onclick=()=>$('fa2').click();
 $('fa2').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 $('openD').onclick=()=>$('fd').click();
+// フォルダを開く（中のファイルを名前順に並べる）
 $('fd').onchange=e=>{
   const fl=[...e.target.files].sort((a,b)=>(a.webkitRelativePath||a.name).localeCompare(b.webkitRelativePath||b.name,undefined,{numeric:true}));
   e.target.value='';addFiles(fl);
   toast(fl.length?'フォルダを読み込みました':'このブラウザではフォルダを選べませんでした。「ファイルを開く」で複数選択してください');
 };
+// パソコン用：ファイルをドラッグして追加する
 document.addEventListener('dragover',e=>e.preventDefault());
 document.addEventListener('drop',e=>{e.preventDefault();addFiles(e.dataTransfer.files)});
+// 選ばれたファイルのうち、動画・画像だけをプレイリストに入れる
 function addFiles(fl){
   for(const f of fl){
     const type=f.type.startsWith('image')?'image':(f.type.startsWith('video')||/\.(mp4|m4v|mov|webm)$/i.test(f.name))?'video':null;
@@ -266,20 +331,7 @@ function addFiles(fl){
   }
   if(!curItem&&list().length)load(list()[0]);else render();
 }
-const isPlaying=()=>!curItem||(curItem.type==='video'?(!v.paused||!!fa):iplay);
-/* 静止画は「1コマだけの、N秒の動画」として扱う。経過位置 ipos（0〜N秒）を、速度に合わせて進める。
-   速度「コマ送り」のときは、設定の「コマ送り再生の間隔」の秒数で、1コマ分を表示する */
-const imgLen=()=>Math.max(0.1,+$('simg').value||3);
-const imgSpeed=()=>frameMode()?imgLen()/Math.max(0.05,+$('sint').value||1):(+$('rate').value||1);
-function imgStop(){iplay=false;clearInterval(itick);itick=null;upd()}
-function imgPlay(){
-  if(iplay)return;iplay=true;let last=performance.now();
-  itick=setInterval(()=>{
-    const n=performance.now();ipos+=(n-last)/1000*imgSpeed();last=n;
-    if(ipos>=imgLen()){ipos=imgLen();imgStop();onEnd()}
-  },50);upd();
-}
-let editOpen=false,preEdit=false,userT=false,endGuard=0;
+// ファイルをプレーヤーに出す。play=true なら再生を始める
 function load(it,play=true){
   editOpen=false;
   imgStop();stopFA();curItem=it;$('empty').hidden=true;
@@ -288,10 +340,12 @@ function load(it,play=true){
   else{v.pause();v.removeAttribute('src');v.hidden=true;im.hidden=false;im.src=it.url;ipos=0;if(play)imgPlay()}
   render();upd();
 }
+// 前(-1)・次(+1)のファイルへ移る
 function go(d){const l=list(),i=l.indexOf(curItem),t=l[i+d];if(t)load(t)}
 /* サムネイルは、画面に近づいたものから順に作る */
 const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);if(e.target._it)thumb(e.target._it)}}),{rootMargin:'300px'}):null;
 const watch=(th,it)=>{if(it.th!==undefined)return;th._it=it;io?io.observe(th):thumb(it)};
+// プレイリストの画面を作り直す（リスト表示／タイル表示）
 function render(){
   if(io)io.disconnect();
   const l=list();$('pl').innerHTML='';$('pl').className=plView==='tile'?'tiles':'';
@@ -308,8 +362,8 @@ function render(){
   upd();renderBar();
 }
 /* サムネイル（最初のコマ）：細Cut UIのときだけ作る。1つずつ順番に作る */
-const thQ=[];let thRun=false;
 function thumb(it){if(it.th!==undefined)return;it.th=null;thQ.push(it);runTh()}
+// サムネイルの順番待ちを1つずつ処理する。失敗したら2秒後に1回だけやり直す
 async function runTh(){
   if(thRun)return;thRun=true;
   while(thQ.length){const it=thQ.shift();if(!items.includes(it))continue;
@@ -320,6 +374,7 @@ async function runTh(){
     render()}
   thRun=false;
 }
+// サムネイル用の小さな画像を作る（動画は0.1秒ほど先のコマ、画像は縮小）
 function makeThumb(it){
   return new Promise(res=>{
     let w=null;const clean=()=>{if(w){w.removeAttribute('src');w.load();w.remove();w=null}};
@@ -336,11 +391,13 @@ function makeThumb(it){
     w.onerror=()=>done('');w.src=it.url;
   });
 }
+// リスト表示：1つ前(-1)・後ろ(+1)へ動かす
 function move(it,d){
   if(busy)return toast('書き出し中は操作できません');
   const l=list(),nb=l[l.indexOf(it)+d];if(!nb)return;
   const a=items.indexOf(it),b=items.indexOf(nb);[items[a],items[b]]=[items[b],items[a]];render();
 }
+// リスト表示：1つをプレイリストから外す。再生中のファイルなら、次（なければ前）へ移る
 function removeItem(it){
   if(busy)return toast('書き出し中は操作できません');
   const wp=isPlaying(),l=list(),i=l.indexOf(it);items.splice(items.indexOf(it),1);
@@ -352,6 +409,37 @@ function removeItem(it){
   URL.revokeObjectURL(it.url);
 }
 
+/* ==========================================================================
+   6. 再生（速度・静止画タイマー・シーク・コマ送り・終了時の動き・MP4の解析）
+   ========================================================================== */
+
+/* 再生速度 */
+$('rate').add(new Option('コマ送り','frame'));
+[0.25,0.5,0.75,1,1.25,1.5,1.75,2].forEach(r=>$('rate').add(new Option(r+'倍',r,r===1,r===1)));
+const frameMode=()=>$('rate').value==='frame';
+const applyRate=()=>{v.defaultPlaybackRate=v.playbackRate=frameMode()?1:+$('rate').value};
+$('rate').onchange=()=>{
+  const wp=curItem&&curItem.type==='video'&&(!v.paused||!!fa);
+  stopFA();applyRate();
+  if(wp)frameMode()?startFA():v.play().catch(()=>{});
+  upd();
+};
+// 今、再生中か（動画＝再生中またはコマ送りの自動再生中、静止画＝タイマー動作中）
+const isPlaying=()=>!curItem||(curItem.type==='video'?(!v.paused||!!fa):iplay);
+/* 静止画は「1コマだけの、N秒の動画」として扱う。経過位置 ipos（0〜N秒）を、速度に合わせて進める。
+   速度「コマ送り」のときは、設定の「コマ送り再生の間隔」の秒数で、1コマ分を表示する */
+const imgLen=()=>Math.max(0.1,+$('simg').value||3);
+const imgSpeed=()=>frameMode()?imgLen()/Math.max(0.05,+$('sint').value||1):(+$('rate').value||1);
+// 静止画のタイマーを止める
+function imgStop(){iplay=false;clearInterval(itick);itick=null;upd()}
+// 静止画のタイマーを動かす。N秒たったら onEnd() を呼ぶ
+function imgPlay(){
+  if(iplay)return;iplay=true;let last=performance.now();
+  itick=setInterval(()=>{
+    const n=performance.now();ipos+=(n-last)/1000*imgSpeed();last=n;
+    if(ipos>=imgLen()){ipos=imgLen();imgStop();onEnd()}
+  },50);upd();
+}
 /* 再生 */
 function toggle(){
   if(!curItem||busy)return;
@@ -359,20 +447,25 @@ function toggle(){
   else if(iplay)imgStop();
   else{if(ipos>=imgLen())ipos=0;imgPlay()}
 }
+// 再生・一時停止のボタンと、前後のファイルのボタン
 $('pp').onclick=toggle;
 $('pf').onclick=()=>go(-1);$('nf').onclick=()=>go(1);
+// 指定した秒数だけ進める・戻す（動画も静止画も）
 function seekBy(s){
   if(busy)return;
   if(curItem&&curItem.type==='image'){const L=imgLen();ipos=Math.min(Math.max(ipos+s,0),L);if(iplay&&ipos>=L){imgStop();onEnd()}return}
   if(!v.duration)return;v.currentTime=Math.min(Math.max(v.currentTime+s,0),v.duration)}
 /* 「<<」「>>」：コマ送り中は1コマ、短い動画は長さを分割した幅、それ以外は設定の秒数 */
 function skipLen(){const D=curItem&&curItem.type==='image'?imgLen():v.duration,n=Math.floor(+$('sDiv').value);return(n>=1&&D<=(+$('sMin').value)*60)?D/n:(+$('sSec').value||10)}
+// コマ送りで1コマ動かす。自動コマ送り中なら、止めずに続ける
 const fstep=d=>{const was=!!fa;step(d);if(was){clearInterval(fa);fa=null;startFA()}};
 /* コマ送りのとき、静止画は1コマなので、「<<」「>>」はスライダーを最初・最後まで動かす */
 const imgJump=end=>{if(busy)return;ipos=end?imgLen():0;if(end&&iplay){imgStop();onEnd()}};
+// 今のファイルが静止画か
 const isImg=()=>curItem&&curItem.type==='image';
 $('b10m').onclick=()=>frameMode()?(isImg()?imgJump(false):fstep(-1)):seekBy(-skipLen());
 $('b10p').onclick=()=>frameMode()?(isImg()?imgJump(true):fstep(1)):seekBy(skipLen());
+// 動画が最後まで再生されたとき（自動コマ送りの終了と二重に動かないよう、直後は無視）
 v.onended=()=>{if(Date.now()-endGuard<800)return;stopFA();onEnd()};
 /* 再生が終わったとき：連続再生ON→次のファイル（ループONなら最後のあと先頭へ）、OFF→ループONなら同じ動画をくり返す */
 function onEnd(){
@@ -381,7 +474,9 @@ function onEnd(){
   if(!t)return;
   if(t===curItem&&t.type==='video'){v.currentTime=0;frameMode()?startFA():v.play().catch(()=>{})}else load(t);
 }
+// 再生の状態が変わったら、ボタンなどの表示を更新する
 ['play','pause','loadedmetadata'].forEach(e=>v.addEventListener(e,upd));
+// ボタンの表示（再生／一時停止）、編集ツールの表示、「つなげる」が押せるかを更新する
 function upd(){
   const isV=curItem&&curItem.type==='video';
   const pl=isV?(v.paused&&!fa):!(curItem&&iplay);$('pp').textContent=pl?'▶\uFE0E':'❚❚';$('pp').setAttribute('aria-label',pl?'再生':'一時停止');
@@ -389,11 +484,11 @@ function upd(){
   $('edB').classList.toggle('on',editOpen);
   const l=list(),nx=curItem?l[l.indexOf(curItem)+1]:null;$('jn').disabled=!(nx&&nx.type==='video');
 }
-
 /* シーク */
 $('seek').onpointerdown=()=>drag=true;
 $('seek').onpointerup=()=>drag=false;
 $('seek').oninput=e=>{if(busy)return;if(curItem&&curItem.type==='image')ipos=e.target.value/1000*imgLen();else if(v.duration)v.currentTime=e.target.value/1000*v.duration};
+// 0.08秒ごとに、時間・コマ・スライダーの表示を更新する
 setInterval(()=>{
   if(curItem&&curItem.type==='image'){
     $('tm').textContent=fmt(ipos)+' / '+fmt(imgLen());$('info').textContent='静止画 '+im.naturalWidth+'×'+im.naturalHeight;
@@ -404,7 +499,6 @@ setInterval(()=>{
   const q=fr();$('info').textContent='コマ '+(q.i+1)+' / '+q.n+'（'+q.fps+'fps'+(q.est?'・推定':'')+'）';
   if(!drag)$('seek').value=v.currentTime/v.duration*1000;
 },80);
-
 /* コマ送り */
 function step(d){
   if(!v.duration||busy)return;v.pause();const it=curItem,ft=it.ft;
@@ -419,11 +513,13 @@ function step(d){
 }
 /* コマ位置：MP4はファイル内のコマ時刻表から正確に求める。読めない形式は再生中に間隔を推定する */
 const idx=(a,t)=>{let lo=0,hi=a.length-1;t+=1e-4;while(lo<hi){const m=(lo+hi+1)>>1;a[m]<=t?lo=m:hi=m-1}return lo};
+// 今のコマ番号・全コマ数・fps を求める（表示用）
 function fr(){
   const it=curItem,ft=it.ft;
   if(ft){const n=ft.length;return{i:idx(ft,v.currentTime),n,fps:+(n>1?(n-1)/(ft[n-1]-ft[0]):0).toFixed(2),est:false}}
   const fd=it.fd||1/30;return{i:Math.round(v.currentTime/fd),n:Math.round(v.duration/fd),fps:+(1/fd).toFixed(2),est:!it.fixed}
 }
+// MP4で時刻表が読めない動画のために、再生中にコマの間隔を測る
 function probe(it){
   if(it.pr||!v.requestVideoFrameCallback)return;it.pr=1;let last=null;
   const cb=(now,m)=>{
@@ -433,6 +529,7 @@ function probe(it){
   };
   v.requestVideoFrameCallback(cb);
 }
+// MP4ファイルの中の「コマの時刻表」を読む。読めなければ null
 async function parseMP4(file){
   const size=file.size,rd=async(a,b)=>new DataView(await file.slice(a,Math.min(b,size)).arrayBuffer());
   let pos=0,mv=null;
@@ -465,11 +562,17 @@ async function parseMP4(file){
   }
   return null;
 }
+// 自動コマ送りを止める
 function stopFA(){if(fa){clearInterval(fa);fa=null;upd()}}
+// 自動コマ送りを始める（設定の間隔で1コマずつ。最後まで進んだら終わる）
 function startFA(){
   if(!v.duration||busy)return;v.pause();
   fa=setInterval(()=>{const q=fr();if(q.i>=q.n-1){endGuard=Date.now();v.currentTime=v.duration;stopFA();onEnd()}else step(1)}  /* 最後のコマを1間隔ぶん見せたら、スライダーを最後まで進めて終わる */,Math.max(50,+$('sint').value*1000));upd();
 }
+
+/* ==========================================================================
+   7. コマを保存（PNG）
+   ========================================================================== */
 
 /* キャプチャ（PNG） */
 $('cap').onclick=()=>{
@@ -480,16 +583,22 @@ $('cap').onclick=()=>{
   c.toBlob(b=>{const n=base+t+'.png';save(b,n);toast('PNGを保存しました：'+n)},'image/png');
 };
 
+/* ==========================================================================
+   8. 画面の切り替え（全画面・プレーヤー／プレイリスト／設定）
+   ========================================================================== */
+
 /* 全画面とコントローラー表示 */
 function applyUI(){$('ctrl').classList.toggle('hide',document.body.dataset.ui!=='komacut'&&isFS()&&!ui)}
-let pendV='';
+// 全画面にする・やめる。view = 全画面で最初に出す面
 function toggleFS(view){
   if(isFS()){document.exitFullscreen();return}
   pendV=view;$('player').requestFullscreen().catch(()=>toast('全画面にできませんでした'));
 }
+// 全画面ボタン（プレーヤー・プレイリスト・設定の3か所）
 $('fs').onclick=()=>toggleFS('');
 $('fsL').onclick=()=>toggleFS('list');
 $('fsS').onclick=()=>toggleFS('set');
+// 全画面に入る・出るとき：出す面、コントローラーの表示、スクロール位置を整える
 document.addEventListener('fullscreenchange',()=>{
   const P=$('player'),prev=P.dataset.v||'';ui=false;document.body.classList.remove('kc');
   if(isFS()){P.dataset.v=pendV;pendV=''}
@@ -501,11 +610,16 @@ function showView(w){
   if(isFS())$('player').dataset.v=w==='player'?'':w;
   else $({player:'player',list:'secList',set:'secSet'}[w]).scrollIntoView({behavior:'smooth',block:'start'});
 }
+// 面を切り替えるボタン（プレーヤーに戻る／プレイリスト／設定）
 $('gear').onclick=()=>showView('set');$('plb').onclick=()=>showView('list');
 document.querySelectorAll('.toP').forEach(b=>b.onclick=()=>showView('player'));
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>showView(b.dataset.go));
-let swiped=false;
+// ダサいUIの全画面：動画の部分をタップすると、コントローラーを出し入れする
 $('stage').onclick=()=>{if(isFS()&&!swiped){ui=!ui;applyUI()}};
+
+/* ==========================================================================
+   9. 細Cut UI の操作（動画の画面のタップとスワイプ）
+   ========================================================================== */
 
 /* 細Cut UI：動画の画面のタップとスワイプ
    タップ：画面を縦に3分割（左＝巻き戻し／中央＝再生・一時停止／右＝早送り）。タップした3分の1が一瞬光る。
@@ -596,24 +710,34 @@ $('stage').onclick=()=>{if(isFS()&&!swiped){ui=!ui;applyUI()}};
   st.addEventListener('dragstart',e=>e.preventDefault());
 })();
 
+/* ==========================================================================
+   10. 編集（切り取り・連結・書き出し）
+   ========================================================================== */
+
 /* 編集ツールの表示：開くと一時停止し、閉じると開く前の再生・一時停止の状態に戻す */
 function openEdit(){
   if(!curItem||curItem.type!=='video'||busy)return;
   preEdit=isPlaying();userT=false;stopFA();v.pause();editOpen=true;upd();
 }
+// 編集ツールを閉じる。restore=true なら、開く前の再生・一時停止に戻す
 function closeEdit(restore){
   if(!editOpen)return;editOpen=false;
   if(restore&&preEdit&&!userT&&curItem&&curItem.type==='video'){frameMode()?startFA():v.play().catch(()=>{})}
   upd();
 }
+// 「編集」ボタンで開く／閉じる、「閉じる」ボタン
 $('edB').onclick=()=>editOpen?closeEdit(true):openEdit();
 $('edX').onclick=()=>closeEdit(false);
 /* 編集ツールを出している間に、「編集」「閉じる」以外を操作したら記録する（全ボタン共通のこの1か所だけ） */
 document.addEventListener('click',e=>{if(editOpen&&!e.target.closest('#edB,#edX'))userT=true},true);
 /* 編集：削除・連結（実時間で録画。画面が閉じると失敗する） */
 $('cutA').onclick=()=>edit('after');$('cutB').onclick=()=>edit('before');$('jn').onclick=()=>edit('join');
+// 書き出しの形式の候補（MP4を優先、だめならWebM）
 const MIMES=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9,opus','video/webm'];
+// イベントが1回起きるのを待つ道具
 const ev=(el,n)=>new Promise(r=>el.addEventListener(n,r,{once:true}));
+// 編集の本体。kind = after(より後を削除) / before(より前を削除) / join(次のファイルとつなげる)。
+// 終わったら、元のファイルを外して、編集後のファイルを同じ位置に入れる
 async function edit(kind){
   if(busy||!curItem||curItem.type!=='video')return;
   const it=curItem,l=list(),nx=l[l.indexOf(it)+1],W=v.videoWidth&~1,H=v.videoHeight&~1;
@@ -646,7 +770,7 @@ async function edit(kind){
   }catch(e){toast('失敗しました：'+(e.message||e),null,null,6000)}
   busy=false;upd();
 }
-let rv,ac,dest;
+// 動画を再生しながら canvas に描いて録画し、1つのファイルにする（コマの時刻ごとに描く）
 async function record(clips,W,H,mime,onp){
   if(!rv){rv=document.createElement('video');rv.playsInline=true}
   ac=ac||new AudioContext();await ac.resume();
@@ -685,8 +809,13 @@ async function record(clips,W,H,mime,onp){
   return new Blob(ch,{type:mime.split(';')[0]});
 }
 
+/* ==========================================================================
+   11. 起動時の処理
+   ========================================================================== */
+
 /* オフライン用（http/https で公開した場合のみ） */
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(r=>r.active&&r.active.postMessage({cache:location.href.split('#')[0]})).catch(()=>{});
+// 最初の表示を整える
 upd();
 /* 末尾に余白を足して、設定を画面の先頭まで持ってこられるようにする（オーバースクロール） */
 function fitSpacer(){$('sp').style.height=Math.max(0,innerHeight-$('secSet').offsetHeight-70)+'px'}
@@ -696,13 +825,15 @@ const setCH=()=>{const h=$('ctrl').offsetHeight;if(h>0)document.documentElement.
 if('ResizeObserver' in window)new ResizeObserver(setCH).observe($('ctrl'));
 addEventListener('resize',setCH);setCH();
 /* アプリとしてインストール（対応ブラウザで、公開したページを開いたときだけボタンが出る） */
-let ip=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e;$('inst').hidden=false});
 $('inst').onclick=async()=>{if(!ip)return;ip.prompt();await ip.userChoice.catch(()=>{});ip=null;$('inst').hidden=true};
 addEventListener('appinstalled',()=>{$('inst').hidden=true});
+/* ページを更新・閉じようとしたときの確認（プレイリストはページを閉じると消えるため）。文言はブラウザが決める */
+addEventListener('beforeunload',e=>{if(items.length||busy){e.preventDefault();e.returnValue=''}});
 /* 起動時はプレイリストの位置を表示 */
 try{history.scrollRestoration='manual'}catch(e){}
 setTimeout(()=>$('secList').scrollIntoView(),0);
+
 </script>
 </body>
-  </html>
+</html>
