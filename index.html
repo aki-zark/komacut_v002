@@ -23,7 +23,6 @@ button:active{background:var(--ln)}
 #pp{min-width:56px}
 button.on{background:var(--ac);color:#06241a;border-color:var(--ac)}
 button.warn{border-color:var(--wa);color:var(--wa)}
-button.main{background:var(--ac);color:#06241a;border-color:var(--ac);font-weight:700}
 select,input[type=number]{background:var(--pn);border:1px solid var(--ln);border-radius:8px;min-height:44px;padding:0 8px}
 input[type=number]{width:72px}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
@@ -105,7 +104,7 @@ label{display:flex;align-items:center;gap:8px;justify-content:space-between;marg
   <div id="stage"><div id="cur"><video id="v" playsinline></video><img id="im" alt="" hidden></div><div class="pk" id="pkP"></div><div class="pk" id="pkN"></div><div id="zn"></div><div id="empty">下の「ファイルを開く」から<br>MP4 / 画像を選んでください</div></div>
   <div id="toast"><span id="tmsg"></span><div id="bar"><i id="bari"></i></div><button id="tbtn" hidden></button></div>
   <div id="ctrl">
-    <input type="range" id="seek" min="0" max="1000" value="0" aria-label="シークバー">
+    <input type="range" id="seek" min="0" max="1000" step="any" value="0" aria-label="シークバー">
     <div class="row sp"><span id="tm">0:00.00 / 0:00.00</span><span id="info"></span></div>
     <div class="row">
       <button id="pf" title="前のファイル">|◀&#xFE0E;</button>
@@ -137,7 +136,7 @@ label{display:flex;align-items:center;gap:8px;justify-content:space-between;marg
   <div class="hd"><h2>プレイリスト</h2><span class="hb"><button class="toP">プレーヤーに戻る</button><button data-go="set">設定</button><button id="fsL">全画面</button></span></div>
   <label>プレイリストの表示<select id="mode"><option value="both">動画と静止画</option><option value="video">動画のみ</option><option value="image">静止画のみ</option></select></label>
   <div class="row" style="justify-content:flex-start">
-    <button id="openA" class="main">ファイルを開く</button>
+    <button id="openA">ファイルを開く</button>
     <button id="open">ファイルを開く（動画・画像のみ）</button>
     <button id="openD">フォルダを開く</button>
     <input type="file" id="fi" multiple accept="video/*,image/*,.mp4,.m4v,.mov,.webm" hidden>
@@ -340,8 +339,8 @@ function load(it,play=true){
   else{v.pause();v.removeAttribute('src');v.hidden=true;im.hidden=false;im.src=it.url;ipos=0;if(play)imgPlay()}
   render();upd();
 }
-// 前(-1)・次(+1)のファイルへ移る
-function go(d){const l=list(),i=l.indexOf(curItem),t=l[i+d];if(t)load(t)}
+// 前(-1)・次(+1)のファイルへ移る（ボタン用。再生中なら再生、止まっていたら止まったまま）
+function go(d){const l=list(),i=l.indexOf(curItem),t=l[i+d];if(t)load(t,isPlaying())}
 /* サムネイルは、画面に近づいたものから順に作る */
 const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);if(e.target._it)thumb(e.target._it)}}),{rootMargin:'300px'}):null;
 const watch=(th,it)=>{if(it.th!==undefined)return;th._it=it;io?io.observe(th):thumb(it)};
@@ -497,7 +496,8 @@ setInterval(()=>{
   if(!v.duration||!curItem||curItem.type!=='video'){return}
   $('tm').textContent=fmt(v.currentTime)+' / '+fmt(v.duration);
   const q=fr();$('info').textContent='コマ '+(q.i+1)+' / '+q.n+'（'+q.fps+'fps'+(q.est?'・推定':'')+'）';
-  if(!drag)$('seek').value=v.currentTime/v.duration*1000;
+  /* 最後のコマを表示しているとき、または再生が終わったときは、スライダーを必ず最後（1000）まで進める */
+  if(!drag)$('seek').value=(v.ended||(q.n>1&&q.i>=q.n-1))?1000:v.currentTime/v.duration*1000;
 },80);
 /* コマ送り */
 function step(d){
