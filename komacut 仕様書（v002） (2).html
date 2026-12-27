@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="x-dns-prefetch-control" content="off">
+<meta name="viewport" content="width=device-width">
+<title>komacut 仕様書（v002）</title>
+<style>
+body{max-width:46rem;margin:2rem auto;padding:0 1rem;font:16px/1.6 system-ui,sans-serif;color:#1f1e1d;background:#fff;overflow-wrap:break-word}
+p,h1,h2,h3,h4,h5,h6,li,td,th,figcaption{unicode-bidi:plaintext}
+h1,h2,h3,h4,h5,h6{line-height:1.3}
+img{max-width:100%;height:auto}
+.crop{display:inline-block;position:relative;overflow:hidden;max-width:100%}
+.crop img{position:absolute;max-width:none}
+figure{margin:1.5rem 0}
+figcaption{color:#5e5d59;font-size:.875rem}
+[data-align=center]{display:block;margin-inline:auto;text-align:center}
+[data-align=right]{display:block;margin-left:auto;text-align:right}
+table{border-collapse:collapse;margin:1rem 0}
+th,td{border:1px solid #d1cfc5;padding:.4rem .6rem;vertical-align:top}
+th{background:#f5f4ed;text-align:start}
+table[data-door-borders] :is(th,td){border-width:0}
+table[data-door-borders=horizontal] :is(th,td){border-block-width:1px}
+pre,code{font-family:ui-monospace,monospace;font-size:.875em;background:#f5f4ed}
+pre{padding:1rem;white-space:pre-wrap}
+pre code{font-size:inherit}
+blockquote{margin-inline:0;padding-inline-start:1rem;border-inline-start:3px solid #d1cfc5}
+blockquote[data-callout]{position:relative;padding:10px 16px 10px 44px;border:0;border-radius:12px;background:14px 13px/20px no-repeat;color:#1f1e1d;color-scheme:light;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+blockquote[data-callout=info]{background-color:#e5effb;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%231757ac' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='10' cy='10' r='7.376'/%3E%3Ccircle cx='10' cy='6.5' r='.375' fill='%231757ac'/%3E%3Cpath d='M10 9.63V13.38'/%3E%3C/svg%3E")}
+blockquote[data-callout=success]{background-color:#def2e0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23006c10' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='10' cy='10' r='7.375'/%3E%3Cpath d='M6.75 10.375L9.25 13.125L13.25 7.375'/%3E%3C/svg%3E")}
+blockquote[data-callout=warning]{background-color:#fef6e3;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23794c02' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15.958 11.5L12.727 6.24C11.824 4.77 11.373 4.04 10.794 3.79C10.287 3.57 9.713 3.57 9.206 3.79C8.627 4.04 8.176 4.77 7.273 6.24L4.042 11.5C3.063 13.09 2.574 13.89 2.63 14.55C2.679 15.12 2.972 15.64 3.434 15.98C3.964 16.38 4.899 16.38 6.769 16.38L13.231 16.38C15.101 16.38 16.036 16.38 16.566 15.98C17.028 15.64 17.321 15.12 17.37 14.55C17.426 13.89 16.937 13.09 15.958 11.5ZM10 7.62V10.38'/%3E%3Ccircle cx='10' cy='13' r='.375' fill='%23794c02'/%3E%3C/svg%3E")}
+.callout-lead{position:absolute;left:14px;opacity:0}
+blockquote[data-callout]>:first-child{margin-top:0}
+blockquote[data-callout]>:last-child{margin-bottom:0}
+li>p{margin:.25rem 0}
+li[data-checked]{list-style:none}
+li[data-checked]>:is(p,h1,h2,h3,h4,h5,h6):first-child{display:inline}
+mark{background:#fde5b4}
+mark[data-color=green]{background:#c7eac5}
+mark[data-color=blue]{background:#cfe2f9}
+mark[data-color=pink]{background:#f7d3e0}
+mark[data-color=purple]{background:#e0dcf8}
+mark[data-color=grey]{background:#e1e1de}
+mark[data-color=red]{background:#f9bebe}
+mark[data-color=orange]{background:#f7d9ca}
+mark[data-color=teal]{background:#bfeee5}
+[data-bg-deep]{color-scheme:dark;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+[data-bg-deep] a[href]{color:light-dark(#00e,#9dc8f7)}
+[data-bg-deep] code{background:#fff3;background:light-dark(#f5f4ed,#fff3)}
+a mark[data-bg-deep]{text-decoration:underline}
+[data-bg-deep] figcaption{color:inherit}
+[data-bg-deep] :is(pre,:is(mark,th,[data-bg]):not([data-bg-deep])){color-scheme:light;color:#1f1e1d}
+[data-text-color=red]{color:#a42528;color:light-dark(#a42528,#f17778)}
+[data-text-color=yellow]{color:#895902;color:light-dark(#895902,#e49c06)}
+[data-text-color=green]{color:#006c10;color:light-dark(#006c10,#53c556)}
+[data-text-color=teal]{color:#006674;color:light-dark(#006674,#00c2c9)}
+[data-text-color=purple]{color:#5437b8;color:light-dark(#5437b8,#a89af0)}
+[data-text-color=grey]{color:#5e5e5e;color:light-dark(#5e5e5e,#a4a4a4)}
+[data-text-color=orange]{color:#90370f;color:light-dark(#90370f,#f18a59)}
+[data-text-color=pink]{color:#902552;color:light-dark(#902552,#ee7fac)}
+@supports not (color:light-dark(#000,#fff)){[data-bg-deep] [data-text-color]{color:inherit}}
+[data-door-font=sans]{font-family:system-ui}
+[data-door-font=serif]{font-family:Georgia}
+[data-door-font=mono]{font-family:ui-monospace}
+[data-door-font=arial]{font-family:Arial}
+[data-door-font=courier]{font-family:Courier New}
+[data-door-font=georgia]{font-family:Georgia}
+[data-door-font=helvetica]{font-family:Helvetica}
+[data-door-font=times]{font-family:Times New Roman}
+[data-door-font=verdana]{font-family:Verdana}
+</style>
+</head>
+<body>
+<h1 id="komacut-仕様書v002">komacut 仕様書（v002）</h1>
+<p>対象ファイル：komacut_v002.html（＋ sw.js、manifest.webmanifest、アイコン3点）／作成：Claude／2026年12月16日／これまでの会話で決めたことと、コードの現状をまとめたものです。</p>
+<h2 id="1-概要">1. 概要</h2>
+<ul><li><p><strong>何のアプリか</strong>：ブラウザだけで動く、動画のプレーヤー兼簡易エディタ。動画ファイルは端末の外に出ない（サーバーにアップロードされない）。</p></li><li><p><strong>コンセプト</strong>：「コマ単位で細かく位置を指定できる」。名前の komacut は「コマ」＋「カット」。UI名「細Cut UI」の読みは「こまかっと」（コマ送りのコマと、細かいの「こま」を重ねた名前）。</p></li><li><p><strong>主な使い方</strong>：MP4を開く → 見る・コマ送りする → 今のコマでPNGを保存／位置で切って新しいMP4にする／次のファイルとつなぐ。</p></li><li><p><strong>想定</strong>：スマホ（Chrome）が主役、パソコンでも使える。動画は1分以内、480×864程度。音声は壊れていてもよい。</p></li><li><p><strong>動作環境</strong>：Chrome を使う（Brave はローカルファイルの読み書きが弱いため）。</p></li><li><p><strong>起動方法</strong>：ファイラーからHTMLを開く。または HTTPS で公開し、オフラインでも使え、アプリとしてインストール（PWA:単独ウィンドウで起動）もできる形にする。</p></li></ul>
+<h2 id="2-全体構成">2. 全体構成</h2>
+<ul><li><p><strong>3つの面</strong>：プレーヤー／プレイリスト／設定。プレイリストにファイルがないと何も始まらないので、起動時はプレイリストの位置までスクロールした状態にする。</p></li><li><p><strong>全画面でないとき</strong>：1つのページ。面の切り替えはスクロール。見出しは画面の上に固定される。</p></li><li><p><strong>全画面のとき</strong>：面は1つずつ表示（プレーヤー／プレイリスト／設定）。切り替えはボタン。HTMLを開いただけで自動で全画面にはできない（ブラウザの決まり）。</p></li><li><p><strong>UIは2種類</strong>（設定の「UI設定」で選ぶ。初期値は細Cut UI）</p><ul><li><p><strong>ダサいUI（略称。正式名称は「スタイリッシュ過ぎて機能がわからんインターフェイスじゃない方の、ダサいインターフェイス」）</strong>：文字のボタンで機能が分かる、普通のコントローラー付き。</p></li><li><p><strong>細Cut UI</strong>：プレーヤーは動画だけ。タップとスワイプで操作する（4章）。</p></li></ul></li><li><p><strong>公開用スイッチ</strong>：コードの先頭の <code>KOMACUT_UI_ENABLED</code> を false にすると、UI設定と細Cut UIが隠れ、ダサいUIだけで動く。</p></li></ul>
+<h3 id="面を移るボタンの並び">面を移るボタンの並び</h3>
+<table><thead><tr><th>面</th><th>ボタン</th></tr></thead><tbody><tr><td>プレーヤー</td><td>プレイリスト／設定／全画面</td></tr><tr><td>プレイリスト</td><td>プレーヤーに戻る／設定／全画面</td></tr><tr><td>設定</td><td>プレーヤーに戻る／プレイリスト／全画面</td></tr></tbody></table>
+<p>見出しとボタンが1行に収まらないときは、ボタンが1行目（右寄せ）、見出しが2行目。</p>
+<h2 id="3-プレーヤーダサいui">3. プレーヤー（ダサいUI）</h2>
+<h3 id="コントローラーの構成">コントローラーの構成</h3>
+<ul><li><p>シークバー、時間（0:01.20 / 0:30.00）、コマ表示（コマ 40 / 1440（24fps）。静止画は画像の大きさ）。</p></li><li><p>|◀（前のファイル）｜<code>&lt;&lt;</code>｜▶／❚❚（再生・一時停止）｜<code>&gt;&gt;</code>｜▶|（次のファイル）。UI上に記号を表示。</p></li><li><p>再生速度、連続再生 ON/OFF、ループ ON/OFF、編集、コマを保存、プレイリスト、設定、全画面。</p></li><li><p>全画面でないとき：動画の高さは画面の約54%＋コントローラー。全画面のとき：コントローラーは通常は非表示。動画の部分をタップで出し入れ（動画に重なる半透明の黒い背景）。</p></li></ul>
+<h3 id="再生速度とコマ送り">再生速度とコマ送り</h3>
+<ul><li><p>速度の一覧：コマ送り／0.25〜2倍（0.25刻み）。<strong>コマ送りは再生速度の一種</strong>。初期値は1倍。</p></li><li><p>「コマ送り」を選ぶと、再生ボタンで自動コマ送りが始まる。間隔は設定の「コマ送り再生の間隔」（初期値1秒）。</p></li><li><p>コマ番号は、MP4ファイルの中のコマの時刻表から求める（可変フレームレートでも全コマを1つずつ見られる）。読めない形式は、再生中にコマ間隔を測って推定し、「推定」と表示する。</p></li><li><p>最後のコマを1間隔ぶん見せたら、スライダーを最後まで進めて、終わった扱いにする。スライダーは、最後のコマを表示しているときと、再生が終わったときは、必ず右端（最後）の位置に表示する。</p></li></ul>
+<h3 id="の動き"><code>&lt;&lt;</code> <code>&gt;&gt;</code> の動き</h3>
+<table><thead><tr><th>状態</th><th>動き</th></tr></thead><tbody><tr><td>速度がコマ送り（動画）</td><td>1コマ戻る／進む。自動コマ送り中でも止めない</td></tr><tr><td>速度がコマ送り（静止画）</td><td>スライダーを最初／最後まで動かす</td></tr><tr><td>動画（または静止画）の長さが「1分以下」</td><td>長さを12分割した幅で動く</td></tr><tr><td>それ以外</td><td>10秒</td></tr></tbody></table>
+<p>「1分以下」「12分割」「10秒」は設定で変えられる。再生・一時停止の状態は、押しても変わらない。「|◀（前のファイル）」は、再生位置で動きを変える。位置が、「&lt;&lt;」で戻る幅（上の表）より手前なら、前のファイルへ移る。それ以上進んでいるときは、このファイルの先頭へ戻る（再生・一時停止の状態は変わらない）。前のファイルがないときは、いつも先頭へ戻る。速度がコマ送りのときは、先頭のコマより後ろなら先頭のコマへ、すでに先頭のコマなら前のファイルへ。静止画は、いつも前のファイルへ移る（前がないときは、経過位置を0に戻す）。スワイプやプレイリストのタップは、今までどおり、前のファイルへ移る。</p>
+<h3 id="連続再生とループプレーヤーの選択">連続再生とループ（プレーヤーの選択）</h3>
+<table><thead><tr><th>連続再生</th><th>ループ</th><th>終わったとき</th></tr></thead><tbody><tr><td>ON</td><td>OFF</td><td>次のファイルへ。最後のファイルでは止まる</td></tr><tr><td>ON</td><td>ON</td><td>次のファイルへ。最後のあとは先頭へ戻る（プレイリスト全体をくり返す）</td></tr><tr><td>OFF</td><td>OFF</td><td>そこで止まる</td></tr><tr><td>OFF</td><td>ON</td><td>同じ動画（画像）をくり返す</td></tr></tbody></table>
+<h3 id="静止画">静止画</h3>
+<ul><li><p>静止画は「1コマだけの、N秒の動画」として扱う。N は設定の「静止画の表示時間」（初期値3秒）。</p></li><li><p>再生・一時停止は経過時間を進める／止める。N秒たつと、動画が終わったときと同じ扱い（連続再生OFFでも、再生を押せばN秒進んで止まる）。</p></li><li><p>速度は表示時間を速度で割る（2倍で1.5秒、0.25倍で12秒）。速度がコマ送りのときは、「コマ送り再生の間隔」の秒数。</p></li><li><p>スライダーは0〜N秒。編集・つなげるの対象にはならない。</p></li></ul>
+<h3 id="コマを保存">コマを保存</h3>
+<p>今見えているコマ（静止画ならその画像）を、PNGで保存する。ファイル名は「元の名前_秒数.png」。</p>
+<h2 id="4-細cut-uiこまかっと">4. 細Cut UI（こまかっと）</h2>
+<p>裏コンセプト：知っていないと使えないが、慣れれば最短。動画を見ている間は、動画以外をなるべく出さない。</p>
+<h3 id="タップ動画画像が実際に表示されている範囲を33に分ける背景の余白は対象外">タップ（動画・画像が実際に表示されている範囲を3×3に分ける。背景の余白は対象外）</h3>
+<table><thead><tr><th>場所</th><th>動き</th></tr></thead><tbody><tr><td>左の列（上から下まで）</td><td>巻き戻し（<code>&lt;&lt;</code> と同じ）</td></tr><tr><td>右の列（上から下まで）</td><td>早送り（<code>&gt;&gt;</code> と同じ）</td></tr><tr><td>中央の上と中</td><td>再生・一時停止</td></tr><tr><td>中央の下</td><td>ダサいUIのコントローラーを出す（デバッグ用の位置づけ）</td></tr></tbody></table>
+<ul><li><p>機能が働いたとき、その場所だけが約0.5秒光る（灰色の半透明）。働かないタップは光らない。</p></li><li><p>画像のときは、中央の下（コントローラー）と中央の上と中（再生・一時停止）だけが働く。左右は何も起きない。</p></li><li><p>余白（背景）のタップは何も起きない。ただしコントローラーが出ているときは、どこをタップしても消える。コントローラーが出ている間は、ダサいUIの動きに従う。</p></li><li><p>ファイルがないときは、背景全体を3×3として扱う（中央の下でコントローラーが出る）。</p></li><li><p>全画面でないときは、コントローラーを含めた領域が、ダサいUIと同じ大きさになる。動画はその全体に広がる。</p></li></ul>
+<h3 id="スワイプダサいuiでも有効">スワイプ（ダサいUIでも有効）</h3>
+<ul><li><p>左へ：次のファイル／右へ：前のファイル。指に合わせて隣のファイルがスライドして入ってくる。</p></li><li><p>画面の半分以上動かして離すと切り替わる。届かなければ元に戻る。</p></li><li><p>再生中ならそのままスライドし、切り替え後も再生を続ける。止まっていたら止まったまま。</p></li><li><p>次（前）がないときは、動きが重くなって戻る。</p></li><li><p>全画面でないときの縦スワイプは、ページのスクロール。</p></li></ul>
+<h3 id="今後の予定">今後の予定</h3>
+<p>画面を9分割して機能を割り当てる（案：上段＝プレイリスト・編集・設定、中段＝巻き戻し・再生・早送り、下段＝速度ダウン・コマを保存・速度アップ）。長押し、キーボード、操作ガイドも検討中。未決定。</p>
+<h2 id="5-編集">5. 編集</h2>
+<ul><li><p><strong>「編集」ボタン</strong>：押すと強制的に一時停止して、編集ツールがスライダーの上に出る。もう一度押すと閉じる。</p></li><li><p><strong>ツールの中身</strong>：「この位置より後を削除」「この位置より前を削除」「次のファイルとつなげる」「閉じる」。幅が狭いときは4行。</p></li><li><p><strong>ツールを出している間</strong>：再生、速度、コマ送りなどは普通にできる。再生中にボタンを押しても、押した位置で動く。</p></li><li><p><strong>閉じたときの状態</strong>：「編集」を押してから、他に何もタップせずに「編集」で閉じたら、元の再生・一時停止に戻す。何かタップしたら、そのときの状態のまま。「閉じる」ボタンは、いつも今の状態のまま。</p></li><li><p><strong>今見えているコマは必ず残す</strong>：「より後を削除」は次のコマの時刻の手前まで残す。「より前を削除」は今のコマから始める。</p></li><li><p><strong>つなげる</strong>：再生中のファイルと、プレイリストでその次のファイル（動画のみ）。大きさが違うときは、1つ目の大きさに合わせる。</p></li><li><p><strong>書き出し</strong>：実時間で再生しながら録画する。MP4（H.264）を優先し、できなければWebM。映像は30fps・4Mbps。画面を閉じると失敗する。保存後に出る「ダウンロード」ボタンで端末に残す。</p></li><li><p><strong>プレイリストの更新</strong>：A・B・C の B を編集したら、A・編集後のB・C にする（元の B は外す）。B と C をつなげたら、A・つないだファイル。名前は「_edit」「_join」が付く。保存後、そのファイルをすぐ再生する。</p></li><li><p><strong>言葉</strong>：「削除」は動画の中身を消す操作だけに使う。プレイリストから抜くのは「リストから外す」（端末のファイルは消えない）。「保存」は端末のストレージに書くときだけ。</p></li></ul>
+<h2 id="6-プレイリスト">6. プレイリスト</h2>
+<ul><li><p><strong>開き方</strong>：「ファイルを開く」（元の名前で開ける）、「ファイルを開く（動画・画像のみ）」、「フォルダを開く」、パソコンではドラッグ。動画・画像以外は無視。</p></li><li><p><strong>表示</strong>：「動画と静止画／動画のみ／静止画のみ」の絞り込み。表示の切り替え：リスト／タイル。</p></li><li><p><strong>リスト表示</strong>：サムネイル、種類、名前、▲▼（順番）、✕（リストから外す）。画面の下に「▲▼ 順番を変更　✕ リストから外す」を固定表示。</p></li><li><p><strong>タイル表示</strong>：隙間なく並ぶ正方形。隙間は設定（初期値0px）。再生中は緑の枠。</p></li><li><p><strong>タイルの選択モード</strong>：「選択」で入る。タップで✓。操作バー：先頭へ／前へ／後ろへ／末尾へ／リストから外す（「◯個をリストから外しますか？」→「外す」「やめる」）／選択を解除。</p></li><li><p><strong>ファイルをタップしたとき</strong>：再生中なら切り替えて再生、一時停止中なら切り替えるだけ。自動コマ送り中なら続ける。プレーヤーに移る。「|◀（前のファイル）」「▶|（次のファイル）」のボタン、スワイプも同じで、再生・一時停止の状態を引き継ぐ。連続再生・ループで自動的に次へ進むときだけ、再生を始める。</p></li><li><p><strong>サムネイル</strong>：動画は0.1秒ほど先のコマ、画像は縮小。画面に近づいたものから順に作り、失敗したら2秒後に1回やり直す。</p></li><li><p><strong>スクロール</strong>：内側のスクロールはなし。スクロールするのはページ全体（全画面では表示中の面）だけ。</p></li><li><p><strong>ページを更新・閉じるとき</strong>：ファイルが入っていると、ブラウザの確認が出る（文言はブラウザ固定。スマホでは出ないこともある）。</p></li></ul>
+<h2 id="7-設定">7. 設定</h2>
+<h3 id="プレーヤーの設定">プレーヤーの設定</h3>
+<table><thead><tr><th>項目</th><th>初期値</th><th>範囲</th></tr></thead><tbody><tr><td>コマ送り再生の間隔（秒）</td><td>1</td><td>0.05〜10</td></tr><tr><td>静止画の表示時間（秒）</td><td>3</td><td>0.5〜600</td></tr><tr><td>早送り・巻き戻しで分割する動画の長さ（分以下）</td><td>1</td><td>0〜600</td></tr><tr><td>分割数</td><td>12</td><td>1〜1000</td></tr><tr><td>上の条件に当てはまらないときの秒数</td><td>10</td><td>1〜3600</td></tr></tbody></table>
+<h3 id="その他">その他</h3>
+<ul><li><p><strong>プレーヤーにある選択</strong>：再生速度（1倍）、連続再生（ON）、ループ（OFF）。</p></li><li><p><strong>プレイリストにある選択</strong>：表示の絞り込み、リスト／タイル、タイルの隙間（0px）。</p></li><li><p><strong>テーマ</strong>：ライト（初期値）／ダーク。動画に重なる部分（通知、編集パネル、全画面のコントローラー）は、どちらでも暗い配色。</p></li><li><p><strong>動画の背景色</strong>：ライトは白、ダークは黒（CSSの <code>--vbg</code>、ライト用とダーク用で2か所）。</p></li><li><p><strong>UI設定</strong>：ダサいUI／細Cut UI（初期値）。公開用スイッチで隠せる。</p></li><li><p><strong>アプリとしてインストール（PWA:単独ウィンドウで起動）</strong>：対応ブラウザで、公開したページを開いたときだけ出るボタン。</p></li></ul>
+<p>すべての設定は、ブラウザの localStorage（キー <code>vp</code>）に保存され、次に開いたときも残る。</p>
+<h2 id="8-技術メモ">8. 技術メモ</h2>
+<ul><li><p><strong>作り</strong>：単一のHTML（CSS・JavaScript込み）。外部の部品なし。JavaScriptは11の節に分け、変数（状態）は節2にまとめてある。</p></li><li><p><strong>ファイル</strong>：komacut_v002.html（本体）、sw.js（オフライン用）、manifest.webmanifest と icon-192.png・icon-512.png・icon-maskable-512.png（インストール用）。</p></li><li><p><strong>オフライン</strong>：sw.js は「通信を先に試し、だめなら保存してある版」。開いたページの自分のURLを sw.js に教えて、1回目から保存する。HTTPS でのみ動く。</p></li><li><p><strong>公開の手順</strong>：HTMLを index.html に名前を変え、スイッチを false にして、6つのファイルを同じ場所に置く。</p></li><li><p><strong>書き出しの仕組み</strong>：隠した動画を再生し、コマが表示されるたびに canvas に描いて、MediaRecorder で録画する。</p></li></ul>
+<h2 id="9-未実装後回し既知の課題">9. 未実装・後回し・既知の課題</h2>
+<ul><li><p>元に戻す（編集前のファイルはリストから外れるだけで、復元の仕組みはない）。</p></li><li><p>プレイリストの保存（IndexedDB）と「最近のファイル」。</p></li><li><p>書き出しの方式：実時間、30fps固定、画質はわずかに落ちる。WebCodecs で普通のMP4を書き出す方式への置き換えを検討。保存したMP4は断片化MP4で、再度開くとコマ番号は「推定」になる。</p></li><li><p>細Cut UI：9分割の割り当て、長押し、キーボード操作、操作ガイド、SVGアイコン、洗練されたUI（後回し）。</p></li><li><p>sw.js の改善：通信の待ち時間に上限、正常な応答だけを保存。</p></li><li><p>ファイル名・環境の違い：端末やブラウザによってファイル選択の画面や全画面の動きが違う可能性がある。</p></li><li><p>実機で気づいた不具合は、その都度、後回しの一覧に追加する。</p></li></ul>
+<h2 id="10-用語">10. 用語</h2>
+<table><thead><tr><th>言葉</th><th>意味</th></tr></thead><tbody><tr><td>コマ</td><td>動画の1枚の絵（フレーム）。「細かい」と同じ「こま」</td></tr><tr><td>細Cut UI（こまかっと）</td><td>動画だけを見せて、タップ・スワイプで操作するUI</td></tr><tr><td>ダサいUI</td><td>略称。正式名称は「スタイリッシュ過ぎて機能がわからんインターフェイスじゃない方の、ダサいインターフェイス」。文字のボタンで機能が分かる、普通のUI</td></tr><tr><td>削除</td><td>動画の中身を消す（編集のみ）</td></tr><tr><td>リストから外す</td><td>プレイリストから抜く。ファイルは残る</td></tr><tr><td>保存</td><td>端末のストレージに書き出す</td></tr></tbody></table>
+</body>
+</html>
