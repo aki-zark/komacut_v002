@@ -30,9 +30,10 @@ input[type=number]{width:72px}
 #player{background:var(--vbg);position:relative}
 #stage{height:54vh;display:flex;align-items:center;justify-content:center;background:var(--vbg)}
 #stage{position:relative;overflow:hidden}
-#cur{position:absolute;inset:0}
+/* 前・今・次の3つのスロット（動画・静止画を出す部品）。並べ方は JavaScript が決める */
+.slot{position:absolute;inset:0}
 #stage video,#stage img{width:100%;height:100%;object-fit:contain}
-.pk{position:absolute;inset:0;background:var(--vbg) center/contain no-repeat;visibility:hidden}
+#eg{position:absolute;top:0;bottom:0;width:6px;background:rgba(128,128,128,.6);opacity:0;transition:opacity .2s;pointer-events:none;z-index:3}  /* 端（次・前のファイルがない側）を示す印 */
 #zn{position:absolute;background:rgba(128,128,128,.45);opacity:0;pointer-events:none;z-index:3}
 @keyframes zf{0%{opacity:0}35%{opacity:1}100%{opacity:0}}
 #stage{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -64,6 +65,9 @@ section{scroll-margin-top:calc(env(safe-area-inset-top) + 8px);margin:14px 10px;
 h2{font-size:15px;margin:0}
 .hd{position:sticky;top:env(safe-area-inset-top);z-index:3;background:var(--pn);padding:6px 0;display:flex;flex-wrap:wrap-reverse;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
 .hd h2{flex:0 0 auto}
+/* 文章の途中に入力欄を置く設定項目 */
+.inl{margin:8px 0;line-height:2.6}
+.inl input[type=number]{width:64px;margin:0 4px;text-align:center}
 .hb{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:0 0 auto;max-width:100%;margin-left:auto}
 hr{border:0;border-top:1px solid var(--ln);margin:16px 0 12px}
 .sub{margin:0 0 8px}
@@ -101,7 +105,7 @@ label{display:flex;align-items:center;gap:8px;justify-content:space-between;marg
 <body>
 <!-- ===== プレーヤー（動画・コントローラー・編集ツール・通知） ===== -->
 <div id="player">
-  <div id="stage"><div id="cur"><video id="v" playsinline></video><img id="im" alt="" hidden></div><div class="pk" id="pkP"></div><div class="pk" id="pkN"></div><div id="zn"></div><div id="empty">下の「ファイルを開く」から<br>MP4 / 画像を選んでください</div></div>
+  <div id="stage"><div id="zn"></div><div id="eg"></div><div id="empty">下の「ファイルを開く」から<br>MP4 / 画像を選んでください</div></div>
   <div id="toast"><span id="tmsg"></span><div id="bar"><i id="bari"></i></div><button id="tbtn" hidden></button></div>
   <div id="ctrl">
     <input type="range" id="seek" min="0" max="1000" step="any" value="0" aria-label="シークバー">
@@ -155,9 +159,8 @@ label{display:flex;align-items:center;gap:8px;justify-content:space-between;marg
   <div class="hd"><h2>プレーヤーの設定</h2><span class="hb"><button class="toP">プレーヤーに戻る</button><button data-go="list">プレイリスト</button><button id="fsS">全画面</button></span></div>
   <label>コマ送り再生の間隔（秒）※速度「コマ送り」で再生したとき<input type="number" id="sint" min="0.05" max="10" step="0.05" value="1"></label>
   <label>静止画の表示時間（秒）※速度が「コマ送り」のときは、上の間隔になります<input type="number" id="simg" min="0.5" max="600" step="0.5" value="3"></label>
-  <label>早送り・巻き戻し（<<  >>）：動画の長さが次の分以下なら<input type="number" id="sMin" min="0" max="600" step="1" value="1"></label>
-  <label>その動画の長さを何分割した幅で動かすか<input type="number" id="sDiv" min="1" max="1000" step="1" value="12"></label>
-  <label>上の条件に当てはまらない動画の早送り・巻き戻し（秒）<input type="number" id="sSec" min="1" max="3600" step="1" value="10"></label>
+  <div class="inl">早送り&gt;&gt;／巻き戻し&lt;&lt;：秒数設定<input type="number" id="sSec" min="1" max="3600" step="1" value="10">秒</div>
+  <div class="inl">ただし、<input type="number" id="sMin" min="0" max="600" step="1" value="1">分以下の動画なら、その動画の長さを<input type="number" id="sDiv" min="1" max="1000" step="1" value="12">分割した長さで早送り。</div>
   <p class="note">編集の書き出しは実時間で行うため、書き出し中は画面を閉じないでください。</p>
   <button id="inst" hidden>アプリとしてインストール</button>
   <hr>
@@ -184,8 +187,8 @@ label{display:flex;align-items:center;gap:8px;justify-content:space-between;marg
 
 /* ★公開用スイッチ：false にすると「UI設定」と「細Cut UI」が隠れて、ダサいUIだけで動く（変更はこの1行だけ） */
 const KOMACUT_UI_ENABLED=true;
-// $('id') で HTML の部品を取り出す。v = 動画の部品、im = 静止画の部品
-const $=id=>document.getElementById(id), v=$('v'), im=$('im');
+// $('id') で HTML の部品を取り出す
+const $=id=>document.getElementById(id);
 // 秒を「0:01.20」の形の文字にする
 const fmt=s=>{s=Math.max(0,s||0);return Math.floor(s/60)+':'+(s%60).toFixed(2).padStart(5,'0')};
 // 今、全画面かどうか
@@ -201,6 +204,9 @@ const list=()=>items.filter(i=>$('mode').value==='both'||i.type===$('mode').valu
 // --- プレイリストと、プレーヤーに出しているファイル
 let items=[];            // プレイリストのファイル一覧。1つ = {name, url, type:'video'|'image', th(サムネ), ft(コマの時刻表), ...}
 let curItem=null;        // 今、プレーヤーに出しているファイル（なければ null）
+// --- プレーヤーの部品（3つのスロットの中の、今のものを指す。3章）
+let v,im;                // v＝今のスロットの動画、im＝今のスロットの静止画
+let swipeAnim=false;     // スワイプの切り替え・戻りのアニメーション中か
 // --- 再生
 let fa=null;             // 速度「コマ送り」の自動コマ送りのタイマー（動いていなければ null）
 let ipos=0, iplay=false, itick=null;  // 静止画：経過位置（秒）／再生中か／タイマー
@@ -232,7 +238,61 @@ let rv,ac,dest;          // 録画用の動画・音声の部品
 let ip=null;             // 「アプリとしてインストール」の呼び出し口
 
 /* ==========================================================================
-   3. 設定の保存と復元・UIの切り替え・テーマ
+   3. プレーヤーの部品（前・今・次の、3つのスロット）
+   ========================================================================== */
+/* 考え方：動画・静止画を出す部品（スロット）を3つ用意する。
+   今のファイルは「今」のスロット、プレイリストでの前後のファイルは「前」「次」のスロットに、先に読み込んで、
+   最初のコマを出しておく。切り替えるときは、読み込み直さず、3つのスロットの役割を入れ替えるだけにする
+   （スワイプ・ボタン・連続再生で、切り替えの一瞬が真っ黒にならない）。v と im は、今のスロットの動画・画像を指す。 */
+// スロット（部品の箱）を1つ作る
+function makeSlot(){
+  const el=document.createElement('div');el.className='slot';
+  const vv=document.createElement('video');vv.playsInline=true;vv.preload='auto';vv.muted=true;vv.hidden=true;
+  const mm=document.createElement('img');mm.alt='';mm.hidden=true;
+  el.append(vv,mm);return{el,v:vv,im:mm,item:null};
+}
+let slotP=makeSlot(),slotC=makeSlot(),slotN=makeSlot();   // 前・今・次
+$('stage').prepend(slotP.el,slotC.el,slotN.el);
+v=slotC.v;im=slotC.im;
+// 動画の部品のイベント（今のスロットの動画からの通知だけを受け付ける）
+[slotP,slotC,slotN].forEach(s=>{
+  ['play','pause','loadedmetadata'].forEach(e=>s.v.addEventListener(e,()=>{if(s.v===v)upd()}));
+  // 動画が最後まで再生されたとき（自動コマ送りの終了と二重に動かないよう、直後は無視）
+  s.v.onended=()=>{if(s.v!==v||Date.now()-endGuard<800)return;stopFA();onEnd()};
+});
+// 3つのスロットを、前・今・次の位置に並べる（dx＝指で動かしている量(px)、tr＝アニメーションの指定）
+function layout(dx,tr){
+  [[slotP,-1],[slotC,0],[slotN,1]].forEach(([s,k])=>{s.el.style.transition=tr;s.el.style.transform='translateX(calc('+k*100+'% + '+dx+'px))'});
+}
+layout(0,'none');
+// スロットにファイルを読み込む（null なら空にする）。動画は、音を消して、最初のコマを出したまま止めておく
+function mount(slot,it){
+  if(slot.item===it)return;slot.item=it;
+  const vv=slot.v,mm=slot.im;vv.pause();
+  if(!it){vv.removeAttribute('src');vv.load();mm.removeAttribute('src');vv.hidden=mm.hidden=true;return}
+  if(it.type==='video'){mm.hidden=true;mm.removeAttribute('src');vv.hidden=false;vv.muted=true;vv.src=it.url}
+  else{vv.hidden=true;vv.removeAttribute('src');vv.load();mm.hidden=false;mm.src=it.url}
+}
+// 役割を入れ替える。dir=+1：次のスロットが今になる／-1：前のスロットが今になる
+function rotate(dir){
+  const old=slotC;
+  if(dir>0){slotC=slotN;slotN=slotP;slotP=old}else{slotC=slotP;slotP=slotN;slotN=old}
+  // 今でなくなったスロットは、止めて、音を消して、最初のコマに戻しておく（前・次のプレビューになる）
+  old.v.pause();old.v.muted=true;
+  if(old.item&&old.item.type==='video'&&old.v.readyState>0)old.v.currentTime=0;
+  v=slotC.v;im=slotC.im;
+  layout(0,'none');
+}
+// 前・次のスロットを、プレイリストでの前後のファイルに合わせる（スワイプのアニメーション中は、終わってから）
+function syncNeighbors(){
+  if(swipeAnim)return;
+  const l=list(),i=l.indexOf(curItem);
+  mount(slotP,curItem?(l[i-1]||null):null);
+  mount(slotN,curItem?(l[i+1]||null):null);
+}
+
+/* ==========================================================================
+   4. 設定の保存と復元・UIの切り替え・テーマ
    ========================================================================== */
 
 /* 設定の保存 */
@@ -258,7 +318,7 @@ document.querySelectorAll('.ths button').forEach(b=>b.onclick=()=>setTheme(b.dat
 setTheme(theme);
 
 /* ==========================================================================
-   4. 通知（トースト）と、ファイルの保存
+   5. 通知（トースト）と、ファイルの保存
    ========================================================================== */
 
 /* トースト */
@@ -270,7 +330,7 @@ function toast(msg,btn,fn,ms=4000){clearTimeout(tt);$('tmsg').textContent=msg;$(
 function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove()}
 
 /* ==========================================================================
-   5. プレイリスト（ファイルを開く・一覧・サムネイル・並べ替え・外す・タイル選択）
+   6. プレイリスト（ファイルを開く・一覧・サムネイル・並べ替え・外す・タイル選択）
    ========================================================================== */
 
 /* プレイリストの表示：リスト／タイル */
@@ -333,10 +393,21 @@ function addFiles(fl){
 // ファイルをプレーヤーに出す。play=true なら再生を始める
 function load(it,play=true){
   editOpen=false;
-  imgStop();stopFA();curItem=it;$('empty').hidden=true;
-  if(it.type==='video'){im.hidden=true;v.hidden=false;v.src=it.url;applyRate();if(play){if(frameMode())v.addEventListener('loadedmetadata',()=>{if(curItem===it)startFA()},{once:true});else v.play().catch(()=>{})}
-    if(it.ft===undefined){it.ft=null;if(it.file)parseMP4(it.file).then(r=>{it.ft=r;if(!r)probe(it)}).catch(()=>probe(it))}else if(!it.ft&&it.file)probe(it)}
-  else{v.pause();v.removeAttribute('src');v.hidden=true;im.hidden=false;im.src=it.url;ipos=0;if(play)imgPlay()}
+  imgStop();stopFA();
+  // 隣のスロットに、すでに読み込んであれば、読み込み直さずに、そのスロットを今のプレーヤーにする
+  if(it!==slotC.item){if(it===slotN.item)rotate(1);else if(it===slotP.item)rotate(-1)}
+  curItem=it;$('empty').hidden=true;
+  mount(slotC,it);   // 隣になければ、今のスロットに読み込む（すでに入っていれば何もしない）
+  if(it.type==='video'){
+    im.hidden=true;v.hidden=false;v.muted=false;
+    if(v.readyState>0)v.currentTime=0;   // 読み込み済みのときは、最初のコマに戻す
+    applyRate();
+    if(play){
+      if(frameMode()){if(v.readyState>=1)startFA();else v.addEventListener('loadedmetadata',()=>{if(curItem===it)startFA()},{once:true})}
+      else v.play().catch(()=>{});
+    }
+    if(it.ft===undefined){it.ft=null;if(it.file)parseMP4(it.file).then(r=>{it.ft=r;if(!r)probe(it)}).catch(()=>probe(it))}else if(!it.ft&&it.file)probe(it);
+  }else{v.pause();v.hidden=true;im.hidden=false;ipos=0;if(play)imgPlay()}
   render();upd();
 }
 // 前(-1)・次(+1)のファイルへ移る（ボタン用。再生中なら再生、止まっていたら止まったまま）
@@ -358,7 +429,7 @@ function render(){
     nm.onclick=go;
     {const th=document.createElement(it.th?'img':'div');th.className='th';if(it.th){th.src=it.th;th.alt=''}watch(th,it);th.onclick=go;li.prepend(th)}up.onclick=()=>move(it,-1);dn.onclick=()=>move(it,1);rm.onclick=()=>removeItem(it);
     $('pl').appendChild(li)});
-  upd();renderBar();
+  upd();renderBar();syncNeighbors();
 }
 /* サムネイル（最初のコマ）：細Cut UIのときだけ作る。1つずつ順番に作る */
 function thumb(it){if(it.th!==undefined)return;it.th=null;thQ.push(it);runTh()}
@@ -403,13 +474,13 @@ function removeItem(it){
   if(it!==curItem){URL.revokeObjectURL(it.url);render();return}
   const t=l[i+1]||l[i-1];
   if(t)load(t,wp);
-  else{imgStop();stopFA();curItem=null;v.pause();v.removeAttribute('src');v.load();im.hidden=true;im.removeAttribute('src');
+  else{imgStop();stopFA();curItem=null;mount(slotC,null);
     $('empty').hidden=false;$('tm').textContent='0:00.00 / 0:00.00';$('info').textContent='';$('seek').value=0;render()}
   URL.revokeObjectURL(it.url);
 }
 
 /* ==========================================================================
-   6. 再生（速度・静止画タイマー・シーク・コマ送り・終了時の動き・MP4の解析）
+   7. 再生（速度・静止画タイマー・シーク・コマ送り・終了時の動き・MP4の解析）
    ========================================================================== */
 
 /* 再生速度 */
@@ -482,8 +553,6 @@ const imgJump=end=>{if(busy)return;ipos=end?imgLen():0;if(end&&iplay){imgStop();
 const isImg=()=>curItem&&curItem.type==='image';
 $('b10m').onclick=()=>frameMode()?(isImg()?imgJump(false):fstep(-1)):seekBy(-skipLen());
 $('b10p').onclick=()=>frameMode()?(isImg()?imgJump(true):fstep(1)):seekBy(skipLen());
-// 動画が最後まで再生されたとき（自動コマ送りの終了と二重に動かないよう、直後は無視）
-v.onended=()=>{if(Date.now()-endGuard<800)return;stopFA();onEnd()};
 /* 再生が終わったとき：連続再生ON→次のファイル（ループONなら最後のあと先頭へ）、OFF→ループONなら同じ動画をくり返す */
 function onEnd(){
   if(busy||!curItem)return;
@@ -491,8 +560,6 @@ function onEnd(){
   if(!t)return;
   if(t===curItem&&t.type==='video'){v.currentTime=0;frameMode()?startFA():v.play().catch(()=>{})}else load(t);
 }
-// 再生の状態が変わったら、ボタンなどの表示を更新する
-['play','pause','loadedmetadata'].forEach(e=>v.addEventListener(e,upd));
 // ボタンの表示（再生／一時停止）、編集ツールの表示、「つなげる」が押せるかを更新する
 function upd(){
   const isV=curItem&&curItem.type==='video';
@@ -589,7 +656,7 @@ function startFA(){
 }
 
 /* ==========================================================================
-   7. コマを保存（PNG）
+   8. コマを保存（PNG）
    ========================================================================== */
 
 /* キャプチャ（PNG） */
@@ -602,7 +669,7 @@ $('cap').onclick=()=>{
 };
 
 /* ==========================================================================
-   8. 画面の切り替え（全画面・プレーヤー／プレイリスト／設定）
+   9. 画面の切り替え（全画面・プレーヤー／プレイリスト／設定）
    ========================================================================== */
 
 /* 全画面とコントローラー表示 */
@@ -636,17 +703,16 @@ document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>showView(b.datas
 $('stage').onclick=()=>{if(isFS()&&!swiped){ui=!ui;applyUI()}};
 
 /* ==========================================================================
-   9. 細Cut UI の操作（動画の画面のタップとスワイプ）
+   10. 細Cut UI の操作（動画の画面のタップとスワイプ）
    ========================================================================== */
 
 /* 細Cut UI：動画の画面のタップとスワイプ
    タップ：画面を縦に3分割（左＝巻き戻し／中央＝再生・一時停止／右＝早送り）。タップした3分の1が一瞬光る。
    スワイプ：左＝次のファイル、右＝前のファイル。指に合わせてスライドして、半分以上動かしたら切り替わる */
 (()=>{
-  const st=$('stage'),cur=$('cur'),zn=$('zn'),pk={P:$('pkP'),N:$('pkN')};
-  let g=null,anim=false,tm=null,pendTap=0;  // pendTap：タップと判定した時刻（実際の処理は、そのあとの click の時点で行う）
+  const st=$('stage'),zn=$('zn'),eg=$('eg');
+  let g=null,tm=null,pendTap=0;  // g：指を置いている間の記録／pendTap：タップと判定した時刻（実際の処理は、そのあとの click の時点）
   const on=()=>document.body.dataset.ui==='komacut';
-  const nb=()=>{const l=list(),i=l.indexOf(curItem);return{P:l[i-1],N:l[i+1]}};
   function flash(x,y,w,h){const z=zn.style;z.left=x+'px';z.top=y+'px';z.width=w+'px';z.height=h+'px';z.animation='none';void zn.offsetWidth;z.animation='zf .5s ease-out'}
   /* 動画・画像が実際に表示されている範囲（背景の余白を除く） */
   function content(){
@@ -671,46 +737,34 @@ $('stage').onclick=()=>{if(isFS()&&!swiped){ui=!ui;applyUI()}};
     else if(frameMode())fstep(z?1:-1);
     else seekBy(z?skipLen():-skipLen());
   }
-  function peek(side,it){
-    const p=pk[side];p.replaceChildren();p.style.backgroundImage='';
-    if(!it)return;
-    if(it.th)p.style.backgroundImage='url('+it.th+')';
-    let el;
-    if(it.type==='image'){el=new Image();el.src=it.url}
-    else{el=document.createElement('video');el.muted=true;el.playsInline=true;el.preload='auto';el.src=it.url}
-    p.appendChild(el);
-  }
-  const place=(dx,w,tr)=>{
-    [cur,pk.P,pk.N].forEach(e=>e.style.transition=tr);
-    cur.style.transform='translateX('+dx+'px)';pk.P.style.transform='translateX('+(dx-w)+'px)';pk.N.style.transform='translateX('+(dx+w)+'px)';
-  };
-  const done=()=>{if(!anim)return;clearTimeout(tm);[pk.P,pk.N].forEach(p=>{p.style.visibility='hidden';p.replaceChildren()});place(0,st.clientWidth,'none');anim=false};
-  function commit(t,w,dir){
-    anim=true;const wp=isPlaying();
-    place(dir*w,w,'transform .2s ease-out');
-    setTimeout(()=>{
-      load(t,wp);cur.style.transition='none';cur.style.transform='translateX(0)';  /* 切り替わった動画は、重なっているプレビューの下で準備する */
-      if(t.type==='video')v.addEventListener('loadeddata',done,{once:true});else im.addEventListener('load',done,{once:true});
-      tm=setTimeout(done,1200);
-    },220);
+  const showEdge=d=>{eg.style.left=d>0?'0':'auto';eg.style.right=d<0?'0':'auto';eg.style.opacity=d?Math.min(1,Math.abs(d)/20):0};
+  const clamp=(x,a,b)=>Math.min(Math.max(x,a),b);
+  // アニメーションが終わったあとの後始末
+  const done=()=>{if(!swipeAnim)return;clearTimeout(tm);showEdge(0);layout(0,'none');swipeAnim=false;syncNeighbors()};
+  // 切り替える。dir=-1：次のファイルへ（左）／+1：前のファイルへ（右）。隣のスロットが、そのまま今のスロットになる（読み込み直さない）
+  function commit(dir,ms){
+    swipeAnim=true;const wp=isPlaying();
+    layout(dir*st.clientWidth,'transform '+ms+'ms ease-out');
+    tm=setTimeout(()=>{const t=dir<0?slotN.item:slotP.item;if(t)load(t,wp);done()},ms+20);
   }
   st.addEventListener('pointerdown',e=>{
     pendTap=0;
-    if(anim||g||!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0))return;
-    g={id:e.pointerId,x:e.clientX,y:e.clientY,t:Date.now(),drag:false,dx:0,w:st.clientWidth,nb:null};
+    if(swipeAnim||g||!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0))return;
+    g={id:e.pointerId,x:e.clientX,y:e.clientY,t:Date.now(),drag:false,dx:0,w:st.clientWidth,pts:[]};
   });
   st.addEventListener('pointermove',e=>{
     if(!g||e.pointerId!==g.id)return;
     const dx=e.clientX-g.x,dy=e.clientY-g.y;
+    g.pts.push({x:e.clientX,t:performance.now()});if(g.pts.length>20)g.pts.shift();  /* 離す直前の速さを測るための記録 */
     if(!g.drag){
       if(Math.abs(dx)<12||Math.abs(dx)<Math.abs(dy)*1.2)return;
       if(!curItem||busy){g=null;return}
-      g.drag=true;g.nb=nb();g.w=st.clientWidth;st.setPointerCapture(g.id);
-      peek('P',g.nb.P);peek('N',g.nb.N);pk.P.style.visibility=pk.N.style.visibility='visible';
+      g.drag=true;g.w=st.clientWidth;st.setPointerCapture(g.id);
     }
     let d=Math.max(-g.w,Math.min(g.w,dx));
-    if((d<0&&!g.nb.N)||(d>0&&!g.nb.P))d*=0.25;  /* 次（前）のファイルがないときは、重く動いて戻る */
-    g.dx=d;place(d,g.w,'none');
+    const edge=(d<0&&!slotN.item)||(d>0&&!slotP.item);
+    if(edge)d=Math.sign(d)*Math.min(Math.abs(d)*0.25,40);  /* 次（前）のファイルがないときは、少しだけ動いて戻る。端には印を出す */
+    g.dx=d;layout(d,'none');showEdge(edge?d:0);
   });
   const end=(e,cancel)=>{
     if(!g||e.pointerId!==g.id)return;
@@ -720,9 +774,17 @@ $('stage').onclick=()=>{if(isFS()&&!swiped){ui=!ui;applyUI()}};
       return;
     }
     swiped=true;setTimeout(()=>swiped=false,50);  /* スワイプのあとの、押した扱い（click）を無視する */
-    const t=s.nb[s.dx<0?'N':'P'];
-    if(!cancel&&t&&Math.abs(s.dx)>s.w/2)commit(t,s.w,s.dx<0?-1:1);
-    else{anim=true;place(0,s.w,'transform .2s ease-out');setTimeout(done,220)}
+    /* 切り替えるかの判定：「速くはじいた（フリック）」か「画面の幅の40%を超えて動かした」か。
+       速さは、離す直前の0.1秒の動きで測る。行きかけて戻している（逆向きに動いている）ときは、戻る */
+    const now=performance.now(),pp=s.pts.filter(q=>now-q.t<=100),L=pp.length-1;
+    const vx=L>=1&&pp[L].t>pp[0].t?(pp[L].x-pp[0].x)/((pp[L].t-pp[0].t)/1000):0;  // px/秒（左向きは負）
+    const dx=s.dx,same=vx*dx>0,t=dx<0?slotN.item:slotP.item;
+    const flick=Math.abs(vx)>=500&&Math.abs(dx)>=30&&same;
+    const backing=Math.abs(vx)>=150&&!same;
+    const far=Math.abs(dx)>s.w*0.4;
+    const sp=Math.max(Math.abs(vx),800);  // アニメーションの速さ（速くはじくほど速い）
+    if(!cancel&&t&&(flick||(far&&!backing)))commit(dx<0?-1:1,clamp((s.w-Math.abs(dx))/sp*1000,120,300));
+    else{swipeAnim=true;showEdge(0);const ms=clamp(Math.abs(dx)/sp*1000,120,250);layout(0,'transform '+ms+'ms ease-out');tm=setTimeout(done,ms+20)}
   };
   st.addEventListener('pointerup',e=>end(e,false));
   /* タップの処理は、指を離したあとに最後に届く click の時点で行う。
@@ -735,8 +797,9 @@ $('stage').onclick=()=>{if(isFS()&&!swiped){ui=!ui;applyUI()}};
   st.addEventListener('dragstart',e=>e.preventDefault());
 })();
 
+
 /* ==========================================================================
-   10. 編集（切り取り・連結・書き出し）
+   11. 編集（切り取り・連結・書き出し）
    ========================================================================== */
 
 /* 編集ツールの表示：開くと一時停止し、閉じると開く前の再生・一時停止の状態に戻す */
@@ -835,7 +898,7 @@ async function record(clips,W,H,mime,onp){
 }
 
 /* ==========================================================================
-   11. 起動時の処理
+   12. 起動時の処理
    ========================================================================== */
 
 /* オフライン用（http/https で公開した場合のみ） */
